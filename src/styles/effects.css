@@ -1,0 +1,258 @@
+/* Turn, draw-prompt, orbital direction, and opponent mini-card visual effects */
+
+.tl-turn-vfx {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 2.5px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  -webkit-mask:
+    linear-gradient(var(--paper) 0 0) content-box,
+    linear-gradient(var(--paper) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--paper) 0 0) content-box,
+    linear-gradient(var(--paper) 0 0);
+  mask-composite: exclude;
+  opacity: 0.95;
+}
+
+.tl-turn-vfx::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  margin-top: -150px;
+  margin-left: -150px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 10%,
+    var(--gold) 35%,
+    var(--gold-light) 55%,
+    transparent 80%
+  );
+}
+
+.tl-tier-bot[data-active="true"] {
+  border-top: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--gold) 12%, transparent),
+    transparent 72%
+  );
+}
+
+.tl-draw-stack[data-needs-draw="true"] {
+  box-shadow:
+    0 0 0 2.5px var(--gold-light),
+    0 0 20px color-mix(in srgb, var(--gold) 65%, transparent),
+    4px 4px 0 var(--table-deep);
+}
+
+.tl-draw-vfx-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--gold-light);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.72;
+}
+
+.tl-draw-vfx-ring--delay {
+  opacity: 0.45;
+}
+
+.tl-draw-pointer {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  width: 24px;
+  margin-inline: auto;
+  color: var(--gold-light);
+  pointer-events: none;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--table-deep) 85%, transparent));
+}
+
+.tl-opp-hand {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  max-width: 100%;
+}
+
+.tl-opp-card {
+  position: relative;
+  flex-shrink: 0;
+  width: 22px;
+  height: 31px;
+  border-radius: 4px;
+  background-color: var(--table-deep);
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--table-soft) 55%, var(--table-deep)),
+    var(--table-deep)
+  );
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--table-deep) 80%, transparent);
+  margin-inline-start: -13px;
+}
+
+.tl-opp-card:first-child {
+  margin-inline-start: 0;
+}
+
+.tl-opp-card::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid color-mix(in srgb, var(--gold-light) 65%, transparent);
+  transform: rotate(45deg) scale(0.75);
+  border-radius: 1px;
+}
+
+.tl-opp-overflow {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  margin-inline-start: -8px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background-color: var(--son-deep);
+  border: 1px solid color-mix(in srgb, var(--gold-light) 55%, transparent);
+  color: var(--paper);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  line-height: 1.2;
+}
+
+.tl-orbit-arrows {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 268px;
+  height: 268px;
+  margin-top: -134px;
+  margin-left: -134px;
+  color: color-mix(in srgb, var(--suit-glow) 36%, transparent);
+  pointer-events: none;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+}
+
+.tl-orbit-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .tl-opp-hand {
+    min-height: 42px;
+  }
+
+  .tl-opp-card {
+    width: 30px;
+    height: 42px;
+    border-radius: 5px;
+    border-width: 2px;
+    margin-inline-start: -14px;
+  }
+
+  .tl-opp-card::after {
+    inset: 5px;
+  }
+
+  .tl-opp-overflow {
+    font-size: var(--fs-xs);
+    margin-inline-start: -8px;
+  }
+
+  .tl-orbit-arrows {
+    width: 348px;
+    height: 348px;
+    margin-top: -174px;
+    margin-left: -174px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tl-turn-vfx::before {
+    animation: tl-turn-spin 3.2s linear infinite;
+  }
+
+  .tl-draw-stack[data-needs-draw="true"] {
+    animation: tl-draw-bob 1.2s ease-in-out infinite;
+  }
+
+  .tl-draw-vfx-ring {
+    animation: tl-sonar 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .tl-draw-vfx-ring--delay {
+    animation: tl-sonar 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.7s infinite;
+  }
+
+  .tl-draw-pointer > svg {
+    animation: tl-pointer-bob 0.9s ease-in-out infinite;
+  }
+
+  .tl-orbit-svg {
+    animation: tl-orbit-spin 18s linear infinite;
+  }
+}
+
+@keyframes tl-turn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tl-draw-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tl-sonar {
+  0% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(1.26);
+    opacity: 0;
+  }
+}
+
+@keyframes tl-pointer-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes tl-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "tu-linh-quy-nguyen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint:ds": "tabletop-ui-lint src",
+    "check:docs": "check-docs --summary",
+    "check:docs:sync": "check-docs --sync-index",
+    "check:modularity": "check-modularity",
+    "check:arch": "bash -c 'out=$(npx verify-arch <<< \"{\\\"executionNum\\\":0}\"); echo \"$out\"; echo \"$out\" | grep -q \"\\\"decision\\\":\\\"allow\\\"\"'",
+    "verify": "npm run typecheck && npm test && npm run lint:ds && npm run check:docs && npm run check:modularity && npm run check:arch && npm run build"
+  },
+  "dependencies": {
+    "framer-motion": "^11.15.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tabletop-ui": "github:tangerine0000/tabletop-ui#v0.1.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "agent-workflows": "github:tangerine0000/agent-workflows#v0.1.1",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "entries": [
+    { "path": "node_modules/tabletop-ui/agent-plugins" },
+    { "path": "node_modules/agent-workflows/agent-plugins" }
+  ]
+}

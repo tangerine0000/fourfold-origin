@@ -1,0 +1,15 @@
+name: Issue Triage & Fix Plan
+
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  triage:
+    uses: tangerine0000/agent-workflows/.github/workflows/issue-plan.yml@v0.1.1
+    with:
+      issue_number: ${{ github.event.issue.number }}
+      issue_title: ${{ github.event.issue.title }}
+      issue_body: ${{ github.event.issue.body || '' }}
+      workflows_ref: "v0.1.1"
+    secrets: inherit

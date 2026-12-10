@@ -1,0 +1,32 @@
+{
+  "web": {
+    "root": "src",
+    "layerMap": [
+      { "prefix": "engine", "exact": true, "layer": 0 },
+      { "prefix": "engine/", "layer": 0 },
+      { "prefix": "utils", "exact": true, "layer": 0 },
+      { "prefix": "utils/", "layer": 0 },
+      { "prefix": "vfx", "exact": true, "layer": 1 },
+      { "prefix": "vfx/", "layer": 1 },
+      { "prefix": "components", "exact": true, "layer": 2 },
+      { "prefix": "components/", "layer": 2 }
+    ],
+    "defaultLayer": 3,
+    "zeroCoupling": [
+      {
+        "prefix": "engine/",
+        "label": "Engine purity",
+        "bannedTargets": ["components", "components/", "vfx", "vfx/", "App", "main"],
+        "bannedPackages": [
+          "react",
+          "react-dom",
+          "framer-motion",
+          "tabletop-ui",
+          "tabletop-ui/react",
+          "tabletop-ui/vfx2d",
+          "tabletop-ui/audio"
+        ]
+      }
+    ]
+  }
+}

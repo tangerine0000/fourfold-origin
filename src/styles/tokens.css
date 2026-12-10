@@ -1,0 +1,86 @@
+/* Game-specific design tokens & Tailwind v4 @theme bridge for Tứ Linh Quy Nguyên.
+ * Raw color literals belong ONLY in this file (exempted by tabletop-ui-lint). */
+
+:root {
+  /* Tứ Linh Suits */
+  --suit-long: #e3a72f;
+  --suit-long-deep: #b5801c;
+  --suit-long-glow: #ffd56a;
+  --suit-long-tint: #fff4d1;
+
+  --suit-phung: #c8372d;
+  --suit-phung-deep: #9b2820;
+  --suit-phung-glow: #ff7a6e;
+  --suit-phung-tint: #fde2df;
+
+  --suit-lan: #1d7a5f;
+  --suit-lan-deep: #135441;
+  --suit-lan-glow: #4cc38a;
+  --suit-lan-tint: #e2f4ec;
+
+  --suit-quy: #24598f;
+  --suit-quy-deep: #173b61;
+  --suit-quy-glow: #5fa3e6;
+  --suit-quy-tint: #e3effa;
+
+  --suit-wild: #1f1a15;
+  --suit-wild-deep: #0b2421;
+  --suit-wild-glow: #f2c14e;
+  --suit-wild-tint: #ede6d8;
+
+  /* Card geometry & Gạch Bông motif */
+  --card-aspect: 5 / 7;
+  --card-radius: var(--r-sm);
+  --card-bg: var(--paper);
+  --card-watermark-opacity: 0.12;
+  --card-w-sm: 58px;
+  --card-w-md: clamp(74px, min(21vw, 14.5dvh), 118px);
+  --card-w-hand: clamp(78px, min(22vw, 14.5dvh), 118px);
+  --seat-edge-x: clamp(8px, 2vw, 24px);
+  --seat-edge-y: clamp(8px, 1.8dvh, 18px);
+  --card-tile-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%231f1a15' stroke-width='1.5'%3E%3Cpath d='M32 4 L60 32 L32 60 L4 32 Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 4 Q40 24 32 32 Q24 24 32 4 M60 32 Q40 40 32 32 Q40 24 60 32 M32 60 Q24 40 32 32 Q40 40 32 60 M4 32 Q24 24 32 32 Q24 40 4 32'/%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='64' cy='0' r='14'/%3E%3Ccircle cx='0' cy='64' r='14'/%3E%3Ccircle cx='64' cy='64' r='14'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Atmospheric table backdrop dim for Linh Bạo */
+  --dim-backdrop: rgba(11, 20, 18, 0.56);
+
+  /* Mobile portrait tiers (100dvh, zero scroll) */
+  --tier-top-h: 20dvh;
+  --tier-mid-h: 45dvh;
+  --tier-bot-h: 35dvh;
+}
+
+[data-theme="jade-imperial"] {
+  --suit-wild: #1b0b10;
+  --suit-wild-deep: #2c151c;
+  --suit-wild-glow: #f0c050;
+}
+
+@theme {
+  --color-table: var(--table);
+  --color-table-deep: var(--table-deep);
+  --color-table-text: var(--table-text);
+  --color-table-muted: var(--table-muted);
+  --color-table-soft: var(--table-soft);
+  --color-plaster: var(--plaster);
+  --color-plaster-2: var(--plaster-2);
+  --color-plaster-edge: var(--plaster-edge);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-son: var(--son);
+  --color-ochre: var(--ochre);
+  --color-gold: var(--gold);
+  --color-suit-long: var(--suit-long);
+  --color-suit-phung: var(--suit-phung);
+  --color-suit-lan: var(--suit-lan);
+  --color-suit-quy: var(--suit-quy);
+  --color-suit-wild: var(--suit-wild);
+
+  --font-ui: var(--f-ui);
+  --font-display: var(--f-display);
+  --font-title: var(--f-title);
+  --font-num: var(--f-ui-num);
+
+  --radius-card: var(--card-radius);
+}

@@ -1,0 +1,158 @@
+import {
+  createEmptyVfx2DState,
+  createSpawnBurst,
+  renderVfx2DFrame,
+  type Vfx2DSpawnContext,
+  type Vfx2DState,
+} from "tabletop-ui/vfx2d";
+import type { Suit } from "../engine/types";
+import type { IVFXEffect, VFXEffectKind, VFXPalette, VFXTriggerPayload } from "./types";
+
+function readCssToken(name: string): string {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return "currentColor";
+  }
+  const value = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || "currentColor";
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export class VFXManager {
+  private readonly effects = new Map<VFXEffectKind, IVFXEffect>();
+  private readonly state: Vfx2DState = createEmptyVfx2DState();
+  private readonly timers = new Set<number>();
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private rafId: number | null = null;
+  private lastTimestamp = 0;
+
+  register(effect: IVFXEffect): void {
+    this.effects.set(effect.kind, effect);
+  }
+
+  attachCanvas(canvas: HTMLCanvasElement | null): void {
+    this.canvas = canvas;
+    this.ctx = canvas ? canvas.getContext("2d") : null;
+    this.syncCanvasSize();
+  }
+
+  syncCanvasSize(): void {
+    if (!this.canvas || typeof window === "undefined") return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.floor(this.canvas.clientWidth));
+    const height = Math.max(1, Math.floor(this.canvas.clientHeight));
+    const targetW = Math.floor(width * dpr);
+    const targetH = Math.floor(height * dpr);
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+    if (this.ctx) {
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  resolvePalette(suit: Suit | null): VFXPalette {
+    const suitKey = suit ?? "wild";
+    return {
+      suit: readCssToken(`--suit-${suitKey}`),
+      glow: readCssToken(`--suit-${suitKey}-glow`),
+      gold: readCssToken("--gold"),
+      paper: readCssToken("--paper"),
+      allSuits: [
+        readCssToken("--suit-long"),
+        readCssToken("--suit-phung"),
+        readCssToken("--suit-lan"),
+        readCssToken("--suit-quy"),
+      ],
+    };
+  }
+
+  trigger(payload: VFXTriggerPayload): void {
+    if (prefersReducedMotion()) return;
+    const effect = this.effects.get(payload.kind);
+    if (!effect || !this.canvas || !this.ctx) return;
+
+    this.syncCanvasSize();
+    const w = Math.max(1, this.canvas.clientWidth);
+    const h = Math.max(1, this.canvas.clientHeight);
+    const scale = Math.min(1.25, Math.max(0.75, Math.min(w, h) / 420));
+
+    const spawnCtx: Vfx2DSpawnContext = {
+      w,
+      h,
+      scale,
+      state: this.state,
+      toPx: ([px, py]) => [px * w, py * h],
+      spawnBurst: createSpawnBurst(this.state, scale),
+      schedule: (delayMs, fn) => {
+        if (typeof window === "undefined") return;
+        const id = window.setTimeout(() => {
+          this.timers.delete(id);
+          fn();
+        }, delayMs);
+        this.timers.add(id);
+      },
+    };
+
+    effect.spawn(spawnCtx, payload, this.resolvePalette(payload.suit));
+    this.ensureLoop();
+  }
+
+  private ensureLoop(): void {
+    if (this.rafId !== null || typeof window === "undefined") return;
+    this.lastTimestamp = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTimestamp) / 1000));
+      this.lastTimestamp = now;
+
+      if (!this.canvas || !this.ctx) {
+        this.rafId = null;
+        return;
+      }
+
+      const active = renderVfx2DFrame(
+        this.ctx,
+        this.state,
+        dt,
+        this.canvas.clientWidth,
+        this.canvas.clientHeight
+      );
+
+      if (active) {
+        this.rafId = window.requestAnimationFrame(step);
+      } else {
+        this.rafId = null;
+      }
+    };
+
+    this.rafId = window.requestAnimationFrame(step);
+  }
+
+  dispose(): void {
+    if (this.rafId !== null && typeof window !== "undefined") {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (typeof window !== "undefined") {
+      for (const id of this.timers) {
+        window.clearTimeout(id);
+      }
+    }
+    this.timers.clear();
+    this.state.particles.length = 0;
+    this.state.rings.length = 0;
+    this.state.bolts.length = 0;
+    this.state.beams.length = 0;
+    this.state.pillars.length = 0;
+    this.canvas = null;
+    this.ctx = null;
+  }
+}

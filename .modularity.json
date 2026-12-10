@@ -1,0 +1,8 @@
+{
+  "webRoots": ["src"],
+  "webExtensions": [".ts", ".tsx", ".css"],
+  "webLimit": 500,
+  "rootAgentsMaxBytes": 6144,
+  "pkgAgentsMaxBytes": 3072,
+  "baselinePath": "scripts/modularity-baseline.json"
+}

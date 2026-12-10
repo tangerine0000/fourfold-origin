@@ -1,0 +1,99 @@
+@layer tabletop-base, theme, base, tabletop-ui, components, utilities;
+
+@import "tabletop-ui/tokens.css" layer(tabletop-base);
+@import "tabletop-ui/fonts.css" layer(tabletop-base);
+@import "tabletop-ui/motion.css" layer(tabletop-base);
+@import "tabletop-ui/ui.css" layer(tabletop-ui);
+@import "tabletop-ui/themes/jade-imperial.css" layer(tabletop-base);
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./cards.css";
+@import "./table.css";
+@import "./effects.css";
+
+@layer components {
+  .game-shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    color: var(--table-text);
+  }
+
+  .tl-tier-top,
+  .tl-tier-bot {
+    min-width: 0;
+    width: 100%;
+    min-height: 0;
+    padding-inline: var(--seat-edge-x);
+  }
+
+  .tl-tier-top {
+    display: flex;
+    align-items: center;
+    padding-top: max(var(--sp-3), env(safe-area-inset-top));
+    padding-bottom: var(--sp-1);
+  }
+
+  .tl-tier-bot {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-top: var(--sp-1);
+    padding-bottom: max(var(--sp-3), env(safe-area-inset-bottom));
+  }
+
+  .tl-hand-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+    width: 100%;
+    max-width: 1040px;
+    margin-inline: auto;
+    min-width: 0;
+  }
+
+  .tl-vfx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: var(--z-banner);
+  }
+
+  .tl-suit-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--r-round);
+    background-color: var(--suit-accent);
+    flex-shrink: 0;
+  }
+
+  .tl-icon-inline {
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+  }
+
+  .tl-icon-inline svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .tl-sub-text {
+    font-size: var(--fs-xs);
+    color: var(--table-muted);
+  }
+
+  .tl-turn-text {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--table-text);
+  }
+}
