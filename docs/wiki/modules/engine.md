@@ -13,7 +13,7 @@ Layer 0 pure TypeScript core owning deck generation, deterministic seeded shuffl
 ## Covers
 - Classic 108-card deck (`0`×1, `1–9`×2, `skip`/`reverse`/`draw2`×2 per suit; `wild`×4, `wild4`×4)
 - Deterministic seeded PRNG (`createSeededRng`, `nextRandom`, `shuffleWithSeed`)
-- Full classic state machine (`createGame`, `createPlayersForCount` for 2–6 seats, `playCard`, `chooseWildSuit`, `drawCard`, `callDoKiep`, `penalizeMissedDoKiep`)
+- Full classic state machine (`createGame`, `createPlayersForCount` for 2–6 seats, `playCard`, `chooseWildSuit`, `drawCard`, `passTurn`, `canPassTurn`, `callDoKiep`, `penalizeMissedDoKiep`)
 - `GameMode` (`"classic"` | `"tu-linh-skills"`) and modular `RuleModeHooks`
 - Client-side Bot AI (`chooseBotMove`, `choosePreferredSuit`, `simulateGame`)
 

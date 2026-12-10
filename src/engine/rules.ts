@@ -27,6 +27,9 @@ export function canPlayCard(
   const current = state.players[state.currentPlayerIndex];
   if (!current || current.id !== playerId) return false;
   if (!current.hand.some((c) => c.id === card.id)) return false;
+  if (state.pendingDrawnCardId !== null && card.id !== state.pendingDrawnCardId) {
+    return false;
+  }
 
   const hookResult = hooks?.onCanPlayCard?.(state, playerId, card);
   if (typeof hookResult === "boolean") {
@@ -48,6 +51,13 @@ export function getPlayableCards(
   const player = state.players.find((p) => p.id === playerId);
   if (!player) return [];
   return player.hand.filter((card) => canPlayCard(state, playerId, card, hooks));
+}
+
+export function canPassTurn(state: GameState, playerId: string): boolean {
+  if (state.phase !== "playing" || state.winnerId !== null) return false;
+  if (state.pendingDrawnCardId === null) return false;
+  const current = state.players[state.currentPlayerIndex];
+  return Boolean(current && current.id === playerId);
 }
 
 export function canCallDoKiep(
@@ -142,7 +152,11 @@ export function applyDrawToPlayer(
 
   const nextPlayers = state.players.map((p) =>
     p.id === targetPlayerId
-      ? { ...p, hand: [...p.hand, ...pull.drawn], calledDoKiep: false }
+      ? {
+          ...p,
+          hand: [...p.hand, ...pull.drawn],
+          calledDoKiep: pull.drawn.length > 0 ? false : p.calledDoKiep,
+        }
       : p
   );
 

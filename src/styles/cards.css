@@ -1,7 +1,8 @@
 @layer components {
   .tl-card,
   .tl-suit-dot,
-  .tl-wild-quadrant {
+  .tl-wild-quadrant,
+  .tl-lobby-emblem {
     --suit-accent: var(--ochre);
     --suit-deep: var(--ochre-deep);
     --suit-glow: var(--gold-light);

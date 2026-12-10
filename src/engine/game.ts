@@ -3,6 +3,7 @@ import {
   applyDrawToPlayer,
   callDoKiep,
   canCallDoKiep,
+  canPassTurn,
   canPlayCard,
   getNextPlayerIndex,
   getPlayableCards,
@@ -23,6 +24,7 @@ import type {
 export {
   callDoKiep,
   canCallDoKiep,
+  canPassTurn,
   canPlayCard,
   getNextPlayerIndex,
   getPlayableCards,
@@ -47,9 +49,48 @@ export const DEFAULT_PLAYERS: readonly PlayerConfig[] = PLAYER_ROSTER.slice(
   DEFAULT_PLAYER_COUNT
 );
 
-export function createPlayersForCount(count: number): readonly PlayerConfig[] {
+export interface HumanProfileOptions {
+  readonly name?: string;
+  readonly avatarId?: string;
+}
+
+const FALLBACK_BOT_AVATARS: readonly string[] = [
+  "dragon",
+  "buffalo",
+  "cat",
+  "frog",
+  "shiba",
+  "duck",
+];
+
+export function createPlayersForCount(
+  count: number,
+  humanProfile?: HumanProfileOptions
+): readonly PlayerConfig[] {
   const clamped = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.round(count)));
-  return PLAYER_ROSTER.slice(0, clamped);
+  const sliced = PLAYER_ROSTER.slice(0, clamped);
+  const humanDefault = sliced[0];
+  if (!humanDefault) return sliced;
+
+  const trimmedName = humanProfile?.name?.trim().slice(0, 18);
+  const humanName = trimmedName && trimmedName.length > 0 ? trimmedName : humanDefault.name;
+  const trimmedAvatar = humanProfile?.avatarId?.trim();
+  const humanAvatar =
+    trimmedAvatar && trimmedAvatar.length > 0 ? trimmedAvatar : humanDefault.avatarId;
+
+  const usedAvatars = new Set<string>([humanAvatar]);
+  return sliced.map((seat, idx) => {
+    if (idx === 0) {
+      return { ...seat, name: humanName, avatarId: humanAvatar };
+    }
+    let nextAvatar = seat.avatarId;
+    if (usedAvatars.has(nextAvatar)) {
+      const replacement = FALLBACK_BOT_AVATARS.find((id) => !usedAvatars.has(id));
+      if (replacement) nextAvatar = replacement;
+    }
+    usedAvatars.add(nextAvatar);
+    return nextAvatar === seat.avatarId ? seat : { ...seat, avatarId: nextAvatar };
+  });
 }
 
 export interface CreateGameOptions {
@@ -107,6 +148,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     discardPile: [startCard],
     activeSuit,
     pendingWild: null,
+    pendingDrawnCardId: null,
     skippedPlayerId: null,
     vulnerableDoKiepPlayerId: null,
     turnNumber: 1,
@@ -140,6 +182,7 @@ function resolveWildSelection(
       phase: "playing",
       activeSuit: suit,
       pendingWild: null,
+      pendingDrawnCardId: null,
       skippedPlayerId: null,
       currentPlayerIndex: nextIdx,
       turnNumber: state.turnNumber + 1,
@@ -167,6 +210,7 @@ function resolveWildSelection(
     phase: "playing",
     activeSuit: suit,
     pendingWild: null,
+    pendingDrawnCardId: null,
     skippedPlayerId: target.id,
     currentPlayerIndex: nextIdx,
     turnNumber: state.turnNumber + 1,
@@ -192,38 +236,29 @@ export function playCard(
 ): GameState {
   if (state.phase !== "playing" || state.winnerId !== null) return state;
 
-  let working = state;
-  let prefixEvents: GameEvent[] = [];
-  if (working.vulnerableDoKiepPlayerId && working.vulnerableDoKiepPlayerId !== playerId) {
-    const penalized = penalizeMissedDoKiep(working, working.vulnerableDoKiepPlayerId);
-    if (penalized !== working) {
-      prefixEvents = [...penalized.lastEvents];
-      working = penalized;
-    }
-  }
-
-  const currentIdx = working.currentPlayerIndex;
-  const player = working.players[currentIdx];
+  const currentIdx = state.currentPlayerIndex;
+  const player = state.players[currentIdx];
   if (!player || player.id !== playerId) return state;
 
   const card = player.hand.find((c) => c.id === cardId);
-  if (!card || !canPlayCard(working, playerId, card, hooks)) return state;
+  if (!card || !canPlayCard(state, playerId, card, hooks)) return state;
 
   const remainingHand = player.hand.filter((c) => c.id !== cardId);
+  if (remainingHand.length === 0 && state.vulnerableDoKiepPlayerId === playerId) {
+    return penalizeMissedDoKiep(state, playerId);
+  }
+
   const nextDoKiep = remainingHand.length === 1 ? player.calledDoKiep : false;
   const nextVulnerable =
-    remainingHand.length === 1 && !player.calledDoKiep
-      ? playerId
-      : working.vulnerableDoKiepPlayerId === playerId
-        ? null
-        : working.vulnerableDoKiepPlayerId;
+    remainingHand.length === 1 && !player.calledDoKiep ? playerId : null;
 
   const baseState: GameState = {
-    ...working,
-    players: working.players.map((p) =>
+    ...state,
+    players: state.players.map((p) =>
       p.id === playerId ? { ...p, hand: remainingHand, calledDoKiep: nextDoKiep } : p
     ),
-    discardPile: [...working.discardPile, card],
+    discardPile: [...state.discardPile, card],
+    pendingDrawnCardId: null,
     skippedPlayerId: null,
     vulnerableDoKiepPlayerId: nextVulnerable,
   };
@@ -233,11 +268,10 @@ export function playCard(
       ...baseState,
       phase: "finished",
       winnerId: playerId,
-      activeSuit: card.suit ?? chosenSuit ?? working.activeSuit,
+      activeSuit: card.suit ?? chosenSuit ?? state.activeSuit,
       pendingWild: null,
       vulnerableDoKiepPlayerId: null,
       lastEvents: [
-        ...prefixEvents,
         { type: "card_played", playerId, card },
         { type: "game_won", winnerId: playerId },
       ],
@@ -249,37 +283,36 @@ export function playCard(
   }
 
   if (card.rank === "wild" || card.rank === "wild4") {
-    const targetIdx = getNextPlayerIndex(currentIdx, working.direction, working.players.length, 1);
-    const targetId = card.rank === "wild4" ? working.players[targetIdx]?.id : undefined;
+    const targetIdx = getNextPlayerIndex(currentIdx, state.direction, state.players.length, 1);
+    const targetId = card.rank === "wild4" ? state.players[targetIdx]?.id : undefined;
     const playEvent: GameEvent = { type: "card_played", playerId, card, targetPlayerId: targetId };
 
     if (chosenSuit !== undefined) {
-      return resolveWildSelection(baseState, playerId, card, chosenSuit, [...prefixEvents, playEvent], hooks);
+      return resolveWildSelection(baseState, playerId, card, chosenSuit, [playEvent], hooks);
     }
 
     return {
       ...baseState,
       phase: "awaiting_suit",
       pendingWild: { playerId, card },
-      lastEvents: [...prefixEvents, playEvent],
+      lastEvents: [playEvent],
     };
   }
 
-  const cardSuit: Suit = card.suit ?? working.activeSuit;
-  const playerCount = working.players.length;
+  const cardSuit: Suit = card.suit ?? state.activeSuit;
+  const playerCount = state.players.length;
 
   if (card.rank === "skip") {
-    const targetIdx = getNextPlayerIndex(currentIdx, working.direction, playerCount, 1);
-    const target = working.players[targetIdx];
-    const nextIdx = getNextPlayerIndex(currentIdx, working.direction, playerCount, 2);
+    const targetIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 1);
+    const target = state.players[targetIdx];
+    const nextIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 2);
     let nextState: GameState = {
       ...baseState,
       activeSuit: cardSuit,
       skippedPlayerId: target?.id ?? null,
       currentPlayerIndex: nextIdx,
-      turnNumber: working.turnNumber + 1,
+      turnNumber: state.turnNumber + 1,
       lastEvents: [
-        ...prefixEvents,
         { type: "card_played", playerId, card, targetPlayerId: target?.id },
         ...(target
           ? [{ type: "turn_skipped" as const, sourcePlayerId: playerId, targetPlayerId: target.id }]
@@ -291,11 +324,11 @@ export function playCard(
   }
 
   if (card.rank === "reverse") {
-    const nextDir: TurnDirection = working.direction === 1 ? -1 : 1;
+    const nextDir: TurnDirection = state.direction === 1 ? -1 : 1;
     const steps = playerCount === 2 ? 2 : 1;
     const skippedTarget =
       playerCount === 2
-        ? working.players[getNextPlayerIndex(currentIdx, nextDir, playerCount, 1)]
+        ? state.players[getNextPlayerIndex(currentIdx, nextDir, playerCount, 1)]
         : undefined;
     const nextIdx = getNextPlayerIndex(currentIdx, nextDir, playerCount, steps);
 
@@ -305,9 +338,8 @@ export function playCard(
       direction: nextDir,
       skippedPlayerId: skippedTarget?.id ?? null,
       currentPlayerIndex: nextIdx,
-      turnNumber: working.turnNumber + 1,
+      turnNumber: state.turnNumber + 1,
       lastEvents: [
-        ...prefixEvents,
         { type: "card_played", playerId, card, targetPlayerId: skippedTarget?.id },
         { type: "direction_reversed", playerId, direction: nextDir },
         ...(skippedTarget
@@ -320,8 +352,8 @@ export function playCard(
   }
 
   if (card.rank === "draw2") {
-    const targetIdx = getNextPlayerIndex(currentIdx, working.direction, playerCount, 1);
-    const target = working.players[targetIdx];
+    const targetIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 1);
+    const target = state.players[targetIdx];
     if (!target) return state;
 
     const { state: afterDraw, events: drawEvents } = applyDrawToPlayer(
@@ -330,15 +362,14 @@ export function playCard(
       2,
       "draw2"
     );
-    const nextIdx = getNextPlayerIndex(currentIdx, working.direction, playerCount, 2);
+    const nextIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 2);
     let nextState: GameState = {
       ...afterDraw,
       activeSuit: cardSuit,
       skippedPlayerId: target.id,
       currentPlayerIndex: nextIdx,
-      turnNumber: working.turnNumber + 1,
+      turnNumber: state.turnNumber + 1,
       lastEvents: [
-        ...prefixEvents,
         { type: "card_played", playerId, card, targetPlayerId: target.id },
         ...drawEvents,
         { type: "turn_skipped", sourcePlayerId: playerId, targetPlayerId: target.id },
@@ -348,13 +379,13 @@ export function playCard(
     return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
   }
 
-  const nextIdx = getNextPlayerIndex(currentIdx, working.direction, playerCount, 1);
+  const nextIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 1);
   let nextState: GameState = {
     ...baseState,
     activeSuit: cardSuit,
     currentPlayerIndex: nextIdx,
-    turnNumber: working.turnNumber + 1,
-    lastEvents: [...prefixEvents, { type: "card_played", playerId, card }],
+    turnNumber: state.turnNumber + 1,
+    lastEvents: [{ type: "card_played", playerId, card }],
   };
   if (hooks?.onCardPlayed) nextState = hooks.onCardPlayed(nextState, playerId, card);
   return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
@@ -382,20 +413,21 @@ export function drawCard(
   playerId: string,
   hooks?: RuleModeHooks
 ): GameState {
-  if (state.phase !== "playing" || state.winnerId !== null) return state;
-
-  let working = state;
-  let prefixEvents: GameEvent[] = [];
-  if (working.vulnerableDoKiepPlayerId && working.vulnerableDoKiepPlayerId !== playerId) {
-    const penalized = penalizeMissedDoKiep(working, working.vulnerableDoKiepPlayerId);
-    if (penalized !== working) {
-      prefixEvents = [...penalized.lastEvents];
-      working = penalized;
-    }
+  if (
+    state.phase !== "playing" ||
+    state.winnerId !== null ||
+    state.pendingDrawnCardId !== null
+  ) {
+    return state;
   }
 
-  const current = working.players[working.currentPlayerIndex];
+  const current = state.players[state.currentPlayerIndex];
   if (!current || current.id !== playerId) return state;
+
+  const working: GameState =
+    state.vulnerableDoKiepPlayerId && state.vulnerableDoKiepPlayerId !== playerId
+      ? { ...state, vulnerableDoKiepPlayerId: null }
+      : state;
 
   const { state: afterDraw, events: drawEvents } = applyDrawToPlayer(
     working,
@@ -403,6 +435,27 @@ export function drawCard(
     1,
     "draw"
   );
+
+  const updatedPlayer = afterDraw.players[working.currentPlayerIndex];
+  const drawnCard =
+    updatedPlayer && updatedPlayer.hand.length > current.hand.length
+      ? updatedPlayer.hand[updatedPlayer.hand.length - 1]
+      : undefined;
+
+  const probeState: GameState = {
+    ...afterDraw,
+    pendingDrawnCardId: null,
+    skippedPlayerId: null,
+  };
+
+  if (drawnCard && canPlayCard(probeState, playerId, drawnCard, hooks)) {
+    return {
+      ...probeState,
+      pendingDrawnCardId: drawnCard.id,
+      lastEvents: drawEvents,
+    };
+  }
+
   const nextIdx = getNextPlayerIndex(
     working.currentPlayerIndex,
     working.direction,
@@ -411,11 +464,36 @@ export function drawCard(
   );
 
   const nextState: GameState = {
-    ...afterDraw,
-    skippedPlayerId: null,
+    ...probeState,
     currentPlayerIndex: nextIdx,
     turnNumber: working.turnNumber + 1,
-    lastEvents: [...prefixEvents, ...drawEvents],
+    lastEvents: drawEvents,
+  };
+
+  return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+}
+
+export function passTurn(
+  state: GameState,
+  playerId: string,
+  hooks?: RuleModeHooks
+): GameState {
+  if (!canPassTurn(state, playerId)) return state;
+
+  const nextIdx = getNextPlayerIndex(
+    state.currentPlayerIndex,
+    state.direction,
+    state.players.length,
+    1
+  );
+
+  const nextState: GameState = {
+    ...state,
+    pendingDrawnCardId: null,
+    skippedPlayerId: null,
+    currentPlayerIndex: nextIdx,
+    turnNumber: state.turnNumber + 1,
+    lastEvents: [{ type: "turn_passed", playerId }],
   };
 
   return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Badge } from "tabletop-ui/react";
 import type { PlayerState } from "../engine";
+import type { DeltaPulse } from "./gameFeedback";
 
 export type OuterSeatSlot =
   | "top-left"
@@ -30,9 +31,7 @@ export interface OpponentSeatProps {
   readonly slot: OuterSeatSlot;
   readonly isActive: boolean;
   readonly isSkipped: boolean;
-  readonly isVulnerable: boolean;
-  readonly delta?: number;
-  readonly onCatchDoKiep: (targetPlayerId: string) => void;
+  readonly delta?: DeltaPulse;
   readonly registerSeatRef: (playerId: string, el: HTMLDivElement | null) => void;
 }
 
@@ -42,9 +41,7 @@ export function OpponentSeat({
   slot,
   isActive,
   isSkipped,
-  isVulnerable,
   delta,
-  onCatchDoKiep,
   registerSeatRef,
 }: OpponentSeatProps) {
   const cardCount = player.hand.length;
@@ -75,32 +72,33 @@ export function OpponentSeat({
           <AnimatePresence>
             {delta ? (
               <motion.span
-                key={`delta-${delta}`}
+                key={`delta-${delta.seq}`}
                 className="tl-delta-badge num"
                 initial={{ opacity: 0, y: 8, scale: 0.85 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.25 }}
               >
-                +{delta}
+                +{delta.amount}
               </motion.span>
             ) : null}
           </AnimatePresence>
 
-          {isSkipped ? (
-            <div className="tl-skip-seal" aria-label="Bị Định Thân">
-              <span className="tl-skip-seal-badge">Định Thân</span>
-            </div>
-          ) : null}
-
           <div className="tl-seat-identity">
-            <Avatar
-              avatarId={player.avatarId}
-              seatIndex={seatIndex}
-              size="md"
-              out={isSkipped}
-              label={player.name}
-            />
+            <div className="tl-avatar-wrap">
+              <Avatar
+                avatarId={player.avatarId}
+                seatIndex={seatIndex}
+                size="md"
+                out={isSkipped}
+                label={player.name}
+              />
+              {isSkipped ? (
+                <div className="tl-skip-seal" aria-label="Bị Định Thân">
+                  <span className="tl-skip-seal-badge">Định Thân</span>
+                </div>
+              ) : null}
+            </div>
             <span className="tl-opponent-name">{player.name}</span>
           </div>
         </div>
@@ -114,15 +112,7 @@ export function OpponentSeat({
           ) : null}
         </div>
 
-        {isVulnerable ? (
-          <button
-            type="button"
-            className="tl-catch-btn"
-            onClick={() => onCatchDoKiep(player.id)}
-          >
-            Bắt Độ Kiếp!
-          </button>
-        ) : cardCount === 1 && player.calledDoKiep ? (
+        {cardCount === 1 && player.calledDoKiep ? (
           <Badge variant="good">Độ Kiếp!</Badge>
         ) : null}
       </motion.div>

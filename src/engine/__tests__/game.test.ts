@@ -4,11 +4,13 @@ import {
   DEFAULT_PLAYERS,
   callDoKiep,
   canCallDoKiep,
+  canPassTurn,
   canPlayCard,
   chooseWildSuit,
   createGame,
   createPlayersForCount,
   drawCard,
+  passTurn,
   penalizeMissedDoKiep,
   playCard,
 } from "../game";
@@ -318,5 +320,178 @@ describe("Rule Engine — Core Edge Cases", () => {
       expect(state.drawPile).toHaveLength(expectedDraw);
       expect(state.discardPile).toHaveLength(1);
     }
+  });
+
+  it("clears missed Độ Kiếp! catch window when another player plays or draws without catching", () => {
+    const play1 = makeCard("h-play-1", "long", 9);
+    const lastCard = makeCard("h-last", "phung", 4);
+    const botCard = makeCard("b1-long", "long", 2);
+    const state = buildCustomState({
+      players: DEFAULT_PLAYERS.map((p, idx) => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        avatarId: p.avatarId,
+        hand: idx === 0 ? [play1, lastCard] : idx === 1 ? [botCard] : [makeCard(`b${idx}`, "quy", 1)],
+        calledDoKiep: false,
+      })),
+    });
+
+    const vulnerable = playCard(state, "human", play1.id);
+    expect(vulnerable.vulnerableDoKiepPlayerId).toBe("human");
+
+    const afterBotPlay = playCard(vulnerable, "bot-phung", botCard.id);
+    expect(afterBotPlay.players[0]?.hand).toHaveLength(1);
+    expect(afterBotPlay.vulnerableDoKiepPlayerId).toBeNull();
+  });
+
+  it("blocks immediate 2-player chained Độ Kiếp! win bypass and penalizes instead", () => {
+    const skipCard = makeCard("h-skip", "long", "skip");
+    const lastCard = makeCard("h-last", "long", 6);
+    const state = buildCustomState({
+      players: [
+        {
+          id: "human",
+          name: "Bạn",
+          isBot: false,
+          avatarId: "dragon",
+          hand: [skipCard, lastCard],
+          calledDoKiep: false,
+        },
+        {
+          id: "bot-phung",
+          name: "Hỏa Phụng",
+          isBot: true,
+          avatarId: "rooster",
+          hand: [makeCard("b-1", "quy", 9)],
+          calledDoKiep: false,
+        },
+      ],
+    });
+
+    // Drop from 2 -> 1 card via skip without calling Độ Kiếp!
+    const chained = playCard(state, "human", skipCard.id);
+    expect(chained.currentPlayerIndex).toBe(0);
+    expect(chained.vulnerableDoKiepPlayerId).toBe("human");
+
+    // Trying to play the last card without Độ Kiếp! triggers +2 penalty instead of winning
+    const blocked = playCard(chained, "human", lastCard.id);
+    expect(blocked.phase).toBe("playing");
+    expect(blocked.winnerId).toBeNull();
+    expect(blocked.players[0]?.hand).toHaveLength(3);
+    expect(blocked.lastEvents.some((e) => e.type === "do_kiep_penalty" && e.playerId === "human")).toBe(
+      true
+    );
+
+    // Calling Độ Kiếp! first lets them play the final card and win
+    const called = callDoKiep(chained, "human");
+    const won = playCard(called, "human", lastCard.id);
+    expect(won.phase).toBe("finished");
+    expect(won.winnerId).toBe("human");
+  });
+
+  it("allows playing or passing a playable drawn card and ends turn immediately if unplayable", () => {
+    const playableDraw = makeCard("draw-playable", "long", 8);
+    const unplayableDraw = makeCard("draw-unplayable", "quy", 9);
+
+    const statePlayable = buildCustomState({
+      drawPile: [playableDraw],
+      players: DEFAULT_PLAYERS.map((p, idx) => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        avatarId: p.avatarId,
+        hand: idx === 0 ? [makeCard("h-dead", "quy", 2)] : [makeCard(`b${idx}`, "quy", 9)],
+        calledDoKiep: false,
+      })),
+    });
+
+    const afterPlayableDraw = drawCard(statePlayable, "human");
+    expect(afterPlayableDraw.currentPlayerIndex).toBe(0);
+    expect(afterPlayableDraw.pendingDrawnCardId).toBe(playableDraw.id);
+    expect(canPassTurn(afterPlayableDraw, "human")).toBe(true);
+    expect(canPlayCard(afterPlayableDraw, "human", playableDraw)).toBe(true);
+
+    // Passing ends the turn cleanly
+    const afterPass = passTurn(afterPlayableDraw, "human");
+    expect(afterPass.currentPlayerIndex).toBe(1);
+    expect(afterPass.pendingDrawnCardId).toBeNull();
+    expect(afterPass.lastEvents.some((e) => e.type === "turn_passed" && e.playerId === "human")).toBe(true);
+
+    // Playing the drawn card also resolves normally
+    const afterPlayDrawn = playCard(afterPlayableDraw, "human", playableDraw.id);
+    expect(afterPlayDrawn.currentPlayerIndex).toBe(1);
+    expect(afterPlayDrawn.pendingDrawnCardId).toBeNull();
+
+    // Unplayable drawn card ends turn immediately
+    const stateUnplayable = buildCustomState({
+      drawPile: [unplayableDraw],
+      players: DEFAULT_PLAYERS.map((p, idx) => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        avatarId: p.avatarId,
+        hand: idx === 0 ? [makeCard("h-dead", "quy", 2)] : [makeCard(`b${idx}`, "quy", 9)],
+        calledDoKiep: false,
+      })),
+    });
+
+    const afterDeadDraw = drawCard(stateUnplayable, "human");
+    expect(afterDeadDraw.currentPlayerIndex).toBe(1);
+    expect(afterDeadDraw.pendingDrawnCardId).toBeNull();
+  });
+
+  it("preserves calledDoKiep when draw piles are completely empty", () => {
+    const state = buildCustomState({
+      drawPile: [],
+      discardPile: [makeCard("only-top", "long", 4)],
+      players: DEFAULT_PLAYERS.map((p, idx) => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        avatarId: p.avatarId,
+        hand: idx === 0 ? [makeCard("h-last", "quy", 9)] : [makeCard(`b${idx}`, "quy", 9)],
+        calledDoKiep: idx === 0,
+      })),
+    });
+
+    const next = drawCard(state, "human");
+    expect(next.players[0]?.calledDoKiep).toBe(true);
+    expect(next.currentPlayerIndex).toBe(1);
+  });
+
+  it("applies custom human name/avatar and deduplicates bot avatars in createPlayersForCount", () => {
+    const customRoster = createPlayersForCount(4, { name: "  Lâm Phong  ", avatarId: "tiger" });
+    expect(customRoster[0]?.name).toBe("Lâm Phong");
+    expect(customRoster[0]?.avatarId).toBe("tiger");
+    const avatars = customRoster.map((p) => p.avatarId);
+    expect(new Set(avatars).size).toBe(4);
+
+    const fallbackRoster = createPlayersForCount(3, { name: "   ", avatarId: "rooster" });
+    expect(fallbackRoster[0]?.name).toBe("Bạn");
+    expect(new Set(fallbackRoster.map((p) => p.avatarId)).size).toBe(3);
+  });
+
+  it("allows voluntary drawCard even when the current player already holds playable cards", () => {
+    const playableOnTable = makeCard("h-match", "long", 7);
+    const drawnPlayable = makeCard("draw-match", "long", 9);
+    const state = buildCustomState({
+      drawPile: [drawnPlayable],
+      players: DEFAULT_PLAYERS.map((p, idx) => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        avatarId: p.avatarId,
+        hand: idx === 0 ? [playableOnTable] : [makeCard(`b${idx}`, "quy", 9)],
+        calledDoKiep: false,
+      })),
+    });
+
+    const afterDraw = drawCard(state, "human");
+    expect(afterDraw.players[0]?.hand).toHaveLength(2);
+    expect(afterDraw.pendingDrawnCardId).toBe(drawnPlayable.id);
+    expect(afterDraw.currentPlayerIndex).toBe(0);
+    expect(canPlayCard(afterDraw, "human", playableOnTable)).toBe(false);
+    expect(canPlayCard(afterDraw, "human", drawnPlayable)).toBe(true);
   });
 });

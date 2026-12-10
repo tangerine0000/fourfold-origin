@@ -11,8 +11,8 @@ applies_to: ["src/vfx/**", "src/utils/**"]
 Layer 0/1 visual effects and tactile feedback subsystem combining `tabletop-ui/vfx2d` particle/beam/shockwave primitives with a graceful `navigator.vibrate` haptics toggle.
 
 ## Covers
-- `VFXManager` loop, `IVFXEffect` modular registry, and CSS-variable suit color resolution
-- 7 modular effects (`420ms–680ms`): `skipEffect` (*Định Thân*), `reverseEffect` (*Đảo Cực*), `draw2Effect` (*Song Chưởng*), `wildEffect` (*Hoán Khí*), `wild4Effect` (*Linh Bạo*), `turnEffect` (active player turn pulse), and `drawPromptEffect` (draw pile call-to-action ring when human must draw)
+- `VFXManager` loop (StrictMode-safe `clear()`/`attachCanvas()`, `DEFAULT_VFX_TIME_SCALE = 0.5`, and scheduled-phase RAF wakeup), `IVFXEffect` modular registry, and CSS-variable suit color resolution
+- 6 modular effects (`~1.00s–2.90s` at `0.5×` speed): `skipEffect` (*Định Thân*), `reverseEffect` (*Đảo Cực*), `draw2Effect` (*Song Chưởng*, `~2.1s` twin-beam + LightPillar impact), `wildEffect` (*Hoán Khí*), `wild4Effect` (*Linh Bạo*, `~2.9s` 3-phase lightning charge, staggered 4-beam volley & twin-LightPillar burst), and `drawPromptEffect` (draw pile call-to-action ring when human must draw)
 - Reduced-motion compliance (`prefers-reduced-motion: reduce`)
 - `src/utils/haptics.ts` (`tap`, `draw2`, `wild4` patterns + localStorage mute toggle)
 

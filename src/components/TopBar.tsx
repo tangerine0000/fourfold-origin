@@ -1,5 +1,5 @@
 import { ICON_GEAR, ICON_HELP, ICON_SOUND_OFF, ICON_SOUND_ON } from "tabletop-ui/assets";
-import { Button, IconButton } from "tabletop-ui/react";
+import { IconButton } from "tabletop-ui/react";
 
 export interface TopBarProps {
   readonly playerCount: number;
@@ -25,16 +25,15 @@ export function TopBar({
           <h1 className="font-title-poster tl-brand-title uppercase truncate">
             Tứ Linh Quy Nguyên
           </h1>
-          <Button
-            variant="quiet"
-            onClick={onOpenSettings}
+          <span
+            className="tl-seat-count-pill"
             aria-label={`Số người chơi: ${playerCount} người`}
           >
             <b className="num">{playerCount}</b> người
-          </Button>
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 tl-topbar-actions">
           <IconButton label="Xem các lá bài" tone="on-color" onClick={onOpenGallery}>
             <span className="tl-icon-inline" aria-hidden="true">
               <svg viewBox="0 0 24 24">

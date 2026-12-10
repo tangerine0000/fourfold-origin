@@ -1,4 +1,5 @@
 /* Turn, draw-prompt, orbital direction, and opponent mini-card visual effects */
+@layer components {
 
 .tl-turn-vfx {
   position: absolute;
@@ -38,7 +39,6 @@
 }
 
 .tl-tier-bot[data-active="true"] {
-  border-top: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--gold) 12%, transparent),
@@ -141,11 +141,12 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 268px;
-  height: 268px;
-  margin-top: -134px;
-  margin-left: -134px;
-  color: color-mix(in srgb, var(--suit-glow) 36%, transparent);
+  width: 384px;
+  height: 250px;
+  margin-top: -125px;
+  margin-left: -192px;
+  color: color-mix(in srgb, var(--suit-glow) 68%, transparent);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--suit-glow) 44%, transparent));
   pointer-events: none;
   z-index: 0;
   display: grid;
@@ -181,36 +182,32 @@
   }
 
   .tl-orbit-arrows {
-    width: 348px;
-    height: 348px;
-    margin-top: -174px;
-    margin-left: -174px;
+    width: 500px;
+    height: 306px;
+    margin-top: -153px;
+    margin-left: -250px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .tl-turn-vfx::before {
-    animation: tl-turn-spin 3.2s linear infinite;
+    animation: tl-turn-spin 6.4s linear infinite;
   }
 
   .tl-draw-stack[data-needs-draw="true"] {
-    animation: tl-draw-bob 1.2s ease-in-out infinite;
+    animation: tl-draw-bob 2.4s ease-in-out infinite;
   }
 
   .tl-draw-vfx-ring {
-    animation: tl-sonar 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation: tl-sonar 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
 
   .tl-draw-vfx-ring--delay {
-    animation: tl-sonar 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.7s infinite;
+    animation: tl-sonar 2.8s cubic-bezier(0.22, 1, 0.36, 1) 1.4s infinite;
   }
 
   .tl-draw-pointer > svg {
-    animation: tl-pointer-bob 0.9s ease-in-out infinite;
-  }
-
-  .tl-orbit-svg {
-    animation: tl-orbit-spin 18s linear infinite;
+    animation: tl-pointer-bob 1.8s ease-in-out infinite;
   }
 }
 
@@ -250,9 +247,4 @@
     transform: translateY(4px);
   }
 }
-
-@keyframes tl-orbit-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }

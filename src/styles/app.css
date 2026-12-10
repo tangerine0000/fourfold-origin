@@ -9,7 +9,10 @@
 @import "./tokens.css";
 @import "./cards.css";
 @import "./table.css";
+@import "./hand.css";
 @import "./effects.css";
+@import "./lobby.css";
+@import "./responsive.css";
 
 @layer components {
   .game-shell {
@@ -21,6 +24,39 @@
     height: 100dvh;
     overflow: hidden;
     color: var(--table-text);
+  }
+
+  .game-shell .ui-sheet,
+  .game-shell .ui-card {
+    color: var(--ink);
+  }
+
+  .tl-fallback-stage {
+    grid-row: 1 / -1;
+    display: grid;
+    place-items: center;
+    padding: var(--sp-8);
+  }
+
+  .tl-seat-count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: 30px;
+    padding: 0 var(--sp-5);
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--white) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--table-muted) 22%, transparent);
+    color: var(--table-soft);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tl-seat-count-pill b {
+    font-weight: var(--fw-bold);
+    color: var(--white);
   }
 
   .tl-tier-top,

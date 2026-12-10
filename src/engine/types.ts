@@ -80,6 +80,7 @@ export type GameEvent =
       readonly penalty: number;
     }
   | { readonly type: "deck_reshuffled"; readonly count: number }
+  | { readonly type: "turn_passed"; readonly playerId: string }
   | { readonly type: "game_won"; readonly winnerId: string };
 
 export interface GameState {
@@ -92,6 +93,7 @@ export interface GameState {
   readonly discardPile: readonly Card[];
   readonly activeSuit: Suit;
   readonly pendingWild: PendingWildChoice | null;
+  readonly pendingDrawnCardId: string | null;
   readonly skippedPlayerId: string | null;
   readonly vulnerableDoKiepPlayerId: string | null;
   readonly turnNumber: number;

@@ -8,14 +8,15 @@ import {
 } from "../engine";
 import { Card } from "./Card";
 import { SuitIcon } from "./CardIcons";
+import type { DeltaPulse } from "./gameFeedback";
 import { OpponentSeat, getOpponentSlots } from "./OpponentSeat";
+import { OrbitBeastRing } from "./OrbitBeastRing";
 
 export interface PlayTableProps {
   readonly opponents: readonly PlayerState[];
   readonly activePlayerId: string;
   readonly skippedPlayerId: string | null;
-  readonly vulnerablePlayerId: string | null;
-  readonly hitDeltas: Readonly<Record<string, number>>;
+  readonly hitDeltas: Readonly<Record<string, DeltaPulse>>;
   readonly activeSuit: Suit;
   readonly direction: TurnDirection;
   readonly drawPileCount: number;
@@ -25,7 +26,6 @@ export interface PlayTableProps {
   readonly bannerText: string | null;
   readonly dimTable: boolean;
   readonly onDrawCard: () => void;
-  readonly onCatchDoKiep: (targetPlayerId: string) => void;
   readonly registerSeatRef: (playerId: string, el: HTMLDivElement | null) => void;
   readonly drawPileRef: (el: HTMLButtonElement | null) => void;
   readonly discardRef: (el: HTMLDivElement | null) => void;
@@ -36,7 +36,6 @@ export function PlayTable({
   opponents,
   activePlayerId,
   skippedPlayerId,
-  vulnerablePlayerId,
   hitDeltas,
   activeSuit,
   direction,
@@ -47,7 +46,6 @@ export function PlayTable({
   bannerText,
   dimTable,
   onDrawCard,
-  onCatchDoKiep,
   registerSeatRef,
   drawPileRef,
   discardRef,
@@ -85,9 +83,7 @@ export function PlayTable({
             slot={slot}
             isActive={bot.id === activePlayerId}
             isSkipped={bot.id === skippedPlayerId}
-            isVulnerable={bot.id === vulnerablePlayerId}
             delta={hitDeltas[bot.id]}
-            onCatchDoKiep={onCatchDoKiep}
             registerSeatRef={registerSeatRef}
           />
         );
@@ -104,35 +100,7 @@ export function PlayTable({
         </div>
 
         <div className="tl-piles-arena">
-          <motion.div
-            className="tl-orbit-arrows"
-            data-suit={activeSuit}
-            data-direction={direction === 1 ? "cw" : "ccw"}
-            animate={{ scaleX: direction === 1 ? 1 : -1 }}
-            transition={{ type: "spring", stiffness: 220, damping: 22 }}
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 220 220" className="tl-orbit-svg">
-              <path
-                d="M 48 34 A 86 86 0 0 1 178 40"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray="6 6"
-              />
-              <polygon points="184,45 170,31 168,46" fill="currentColor" />
-              <path
-                d="M 172 186 A 86 86 0 0 1 42 180"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray="6 6"
-              />
-              <polygon points="36,175 50,189 52,174" fill="currentColor" />
-            </svg>
-          </motion.div>
+          <OrbitBeastRing activeSuit={activeSuit} direction={direction} />
 
           <div className="tl-pile-slot">
             <AnimatePresence>

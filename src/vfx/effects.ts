@@ -102,13 +102,24 @@ export const reverseEffect: IVFXEffect = {
 
 export const draw2Effect: IVFXEffect = {
   kind: "draw2",
-  durationMs: 560,
+  durationMs: 1050,
   spawn(ctx, payload, palette) {
     const [x0, y0] = ctx.toPx(payload.origin ?? [0.5, 0.46]);
     const [x1, y1] = ctx.toPx(payload.target ?? [0.5, 0.14]);
     const midX = (x0 + x1) * 0.5;
     const midY = (y0 + y1) * 0.5;
-    const spread = 68 * ctx.scale;
+    const spread = 76 * ctx.scale;
+
+    ctx.state.rings.push({
+      x: x0,
+      y: y0,
+      r0: 10 * ctx.scale,
+      r1: 52 * ctx.scale,
+      width: 3.5,
+      color: palette.suit,
+      age: 0,
+      life: 0.48,
+    });
 
     ctx.state.beams.push(
       {
@@ -120,7 +131,7 @@ export const draw2Effect: IVFXEffect = {
         y1,
         color: palette.suit,
         age: 0,
-        life: 0.36,
+        life: 0.62,
       },
       {
         x0,
@@ -131,31 +142,52 @@ export const draw2Effect: IVFXEffect = {
         y1,
         color: palette.glow,
         age: 0,
-        life: 0.4,
+        life: 0.7,
       }
     );
 
-    ctx.schedule(240, () => {
-      ctx.state.rings.push({
+    ctx.schedule(420, () => {
+      ctx.state.pillars.push({
         x: x1,
-        y: y1,
-        r0: 10 * ctx.scale,
-        r1: 58 * ctx.scale,
-        width: 3.5,
-        color: palette.glow,
+        y: y1 + 12 * ctx.scale,
+        w: 44 * ctx.scale,
+        h: 110 * ctx.scale,
+        color: palette.suit,
         age: 0,
-        life: 0.32,
+        life: 0.52,
       });
-      ctx.spawnBurst(x1, y1, 22, {
+      ctx.state.rings.push(
+        {
+          x: x1,
+          y: y1,
+          r0: 12 * ctx.scale,
+          r1: 70 * ctx.scale,
+          width: 4,
+          color: palette.glow,
+          age: 0,
+          life: 0.58,
+        },
+        {
+          x: x1,
+          y: y1,
+          r0: 8 * ctx.scale,
+          r1: 48 * ctx.scale,
+          width: 3,
+          color: palette.gold,
+          age: 0,
+          life: 0.48,
+        }
+      );
+      ctx.spawnBurst(x1, y1, 26, {
         colors: [palette.suit, palette.glow, palette.paper],
         shape: "ember",
-        speedMin: 70,
-        speedMax: 210,
-        sizeMin: 3,
-        sizeMax: 6.5,
-        gravity: 110,
-        lifeMin: 0.25,
-        lifeMax: 0.38,
+        speedMin: 45,
+        speedMax: 145,
+        sizeMin: 3.5,
+        sizeMax: 7,
+        gravity: 70,
+        lifeMin: 0.45,
+        lifeMax: 0.68,
         additive: true,
       });
     });
@@ -207,125 +239,151 @@ export const wildEffect: IVFXEffect = {
 
 export const wild4Effect: IVFXEffect = {
   kind: "wild4",
-  durationMs: 680,
+  durationMs: 1450,
   spawn(ctx, payload, palette) {
     const [cx, cy] = ctx.toPx(payload.origin ?? [0.5, 0.44]);
     const [tx, ty] = ctx.toPx(payload.target ?? [0.5, 0.14]);
     const suitColors = palette.allSuits;
     const cornerOffsets: ReadonlyArray<readonly [number, number]> = [
-      [-90, -70],
-      [90, -70],
-      [-90, 70],
-      [90, 70],
+      [-110, -85],
+      [110, -85],
+      [-110, 85],
+      [110, 85],
     ];
 
     cornerOffsets.forEach(([ox, oy], idx) => {
       const color = suitColors[idx % suitColors.length] ?? palette.gold;
       ctx.state.bolts.push({
-        points: buildJaggedBolt(cx + ox * ctx.scale, cy + oy * ctx.scale, cx, cy, 5, 12),
+        points: buildJaggedBolt(cx + ox * ctx.scale, cy + oy * ctx.scale, cx, cy, 6, 14),
         color,
         age: 0,
-        life: 0.28,
-        width: 2.2,
+        life: 0.54,
+        width: 2.8,
       });
+    });
+
+    ctx.state.rings.push({
+      x: cx,
+      y: cy,
+      r0: 92 * ctx.scale,
+      r1: 16 * ctx.scale,
+      width: 3.5,
+      color: palette.gold,
+      age: 0,
+      life: 0.5,
     });
 
     ctx.spawnBurst(cx, cy, 28, {
       colors: [...suitColors, palette.gold],
       shape: "star",
-      speedMin: 80,
-      speedMax: 240,
+      speedMin: 50,
+      speedMax: 160,
       sizeMin: 3.5,
       sizeMax: 7.5,
-      gravity: 30,
-      lifeMin: 0.28,
-      lifeMax: 0.5,
+      gravity: 20,
+      lifeMin: 0.48,
+      lifeMax: 0.74,
       additive: true,
     });
 
-    ctx.schedule(180, () => {
-      const offsets = [-85, -32, 32, 85];
-      offsets.forEach((off, idx) => {
+    ctx.schedule(140, () => {
+      cornerOffsets.forEach(([ox, oy], idx) => {
         const color = suitColors[idx % suitColors.length] ?? palette.gold;
-        ctx.state.beams.push({
-          x0: cx,
-          y0: cy,
-          cx: (cx + tx) * 0.5 + off * ctx.scale,
-          cy: (cy + ty) * 0.5,
-          x1: tx,
-          y1: ty,
+        ctx.state.bolts.push({
+          points: buildJaggedBolt(cx + ox * ctx.scale, cy + oy * ctx.scale, cx, cy, 6, 14),
           color,
           age: 0,
-          life: 0.32,
+          life: 0.42,
+          width: 2.4,
         });
       });
     });
 
-    ctx.schedule(400, () => {
+    ctx.schedule(300, () => {
+      const offsets = [-105, -40, 40, 105];
+      offsets.forEach((off, idx) => {
+        ctx.schedule(idx * 40, () => {
+          const color = suitColors[idx % suitColors.length] ?? palette.gold;
+          ctx.state.beams.push({
+            x0: cx,
+            y0: cy,
+            cx: (cx + tx) * 0.5 + off * ctx.scale,
+            cy: (cy + ty) * 0.5,
+            x1: tx,
+            y1: ty,
+            color,
+            age: 0,
+            life: 0.66,
+          });
+        });
+      });
+    });
+
+    ctx.schedule(680, () => {
+      ctx.state.pillars.push(
+        {
+          x: tx,
+          y: ty + 16 * ctx.scale,
+          w: 64 * ctx.scale,
+          h: 165 * ctx.scale,
+          color: palette.gold,
+          age: 0,
+          life: 0.68,
+        },
+        {
+          x: tx,
+          y: ty + 16 * ctx.scale,
+          w: 36 * ctx.scale,
+          h: 135 * ctx.scale,
+          color: palette.suit,
+          age: 0,
+          life: 0.6,
+        }
+      );
       ctx.state.rings.push(
         {
           x: tx,
           y: ty,
-          r0: 12 * ctx.scale,
-          r1: 72 * ctx.scale,
-          width: 4.5,
+          r0: 14 * ctx.scale,
+          r1: 88 * ctx.scale,
+          width: 5,
           color: palette.gold,
           age: 0,
-          life: 0.28,
+          life: 0.66,
+        },
+        {
+          x: tx,
+          y: ty,
+          r0: 10 * ctx.scale,
+          r1: 66 * ctx.scale,
+          width: 3.8,
+          color: palette.suit,
+          age: 0,
+          life: 0.58,
         },
         {
           x: tx,
           y: ty,
           r0: 8 * ctx.scale,
-          r1: 54 * ctx.scale,
-          width: 3,
-          color: palette.suit,
+          r1: 46 * ctx.scale,
+          width: 2.8,
+          color: palette.glow,
           age: 0,
-          life: 0.26,
+          life: 0.5,
         }
       );
-      ctx.spawnBurst(tx, ty, 24, {
-        colors: [...suitColors, palette.paper],
+      ctx.spawnBurst(tx, ty, 34, {
+        colors: [...suitColors, palette.paper, palette.gold],
         shape: "confetti",
-        speedMin: 80,
-        speedMax: 220,
-        sizeMin: 3.5,
-        sizeMax: 7,
-        gravity: 140,
-        lifeMin: 0.22,
-        lifeMax: 0.34,
+        speedMin: 55,
+        speedMax: 170,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: 90,
+        lifeMin: 0.5,
+        lifeMax: 0.78,
         additive: true,
       });
-    });
-  },
-};
-
-export const turnEffect: IVFXEffect = {
-  kind: "turn",
-  durationMs: 420,
-  spawn(ctx, payload, palette) {
-    const [tx, ty] = ctx.toPx(payload.target ?? [0.5, 0.2]);
-    ctx.state.rings.push({
-      x: tx,
-      y: ty,
-      r0: 14 * ctx.scale,
-      r1: 54 * ctx.scale,
-      width: 2.5,
-      color: palette.gold,
-      age: 0,
-      life: 0.4,
-    });
-    ctx.spawnBurst(tx, ty, 10, {
-      colors: [palette.gold, palette.glow],
-      shape: "star",
-      speedMin: 30,
-      speedMax: 90,
-      sizeMin: 2.5,
-      sizeMax: 4.5,
-      gravity: 25,
-      lifeMin: 0.24,
-      lifeMax: 0.4,
-      additive: true,
     });
   },
 };
@@ -378,7 +436,6 @@ export const ALL_VFX_EFFECTS: readonly IVFXEffect[] = [
   draw2Effect,
   wildEffect,
   wild4Effect,
-  turnEffect,
   drawPromptEffect,
 ];
 

@@ -1,0 +1,165 @@
+@layer components {
+  @media (max-width: 420px) {
+    .tl-header-bar {
+      gap: var(--sp-2);
+    }
+
+    .tl-brand-title {
+      font-size: var(--fs-sm);
+      letter-spacing: 0.01em;
+    }
+
+    .tl-seat-count-pill {
+      height: 26px;
+      padding: 0 var(--sp-3);
+      font-size: var(--fs-xs);
+    }
+
+    .tl-topbar-actions {
+      gap: var(--sp-2);
+    }
+
+    .tl-topbar-actions .ui-icon-btn {
+      width: 30px;
+      height: 30px;
+    }
+
+    .tl-opp-card {
+      margin-inline-start: -15px;
+    }
+  }
+
+  @media (max-height: 520px) {
+    .game-shell {
+      --card-w-md: 50px;
+      --card-w-hand: 48px;
+      --seat-edge-y: 4px;
+    }
+
+    .tl-tier-top {
+      padding-top: var(--sp-1);
+      padding-bottom: var(--sp-1);
+    }
+
+    .tl-topbar-actions .ui-icon-btn {
+      width: 28px;
+      height: 28px;
+    }
+
+    .tl-seat-stack {
+      gap: var(--sp-1);
+    }
+
+    .tl-seat-card {
+      width: auto;
+      min-width: 96px;
+      max-width: 148px;
+      padding: var(--sp-1) var(--sp-3);
+    }
+
+    .tl-seat-identity {
+      flex-direction: row;
+      gap: var(--sp-2);
+    }
+
+    .tl-seat-card .ui-avatar,
+    .tl-human-seat-chip .ui-avatar {
+      width: 22px;
+      height: 22px;
+      border-width: 1.5px;
+    }
+
+    .tl-opp-hand {
+      min-height: 18px;
+    }
+
+    .tl-opp-card {
+      width: 13px;
+      height: 18px;
+      margin-inline-start: -9px;
+      border-width: 1px;
+    }
+
+    .tl-seat-anchor[data-slot="mid-left"],
+    .tl-seat-anchor[data-slot="mid-right"] {
+      top: 60%;
+      bottom: auto;
+      transform: translateY(-50%);
+    }
+
+    .tl-center-hub {
+      top: 61%;
+      gap: var(--sp-1);
+    }
+
+    .tl-suit-emblem,
+    .tl-direction-ring {
+      width: 24px;
+      height: 24px;
+    }
+
+    .tl-suit-emblem svg,
+    .tl-direction-ring svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .tl-orbit-arrows {
+      width: 246px;
+      height: 160px;
+      margin-top: -80px;
+      margin-left: -123px;
+    }
+
+    .tl-tier-bot {
+      padding-top: 0;
+      padding-bottom: var(--sp-2);
+    }
+
+    .tl-hand-header {
+      min-height: 26px;
+    }
+
+    .tl-human-seat-chip {
+      padding: 1px var(--sp-3);
+      gap: var(--sp-2);
+    }
+
+    .tl-hand-scroll {
+      padding-top: 8px;
+      padding-bottom: var(--sp-2);
+      gap: var(--sp-2);
+    }
+
+    .tl-hand-scroll[data-overflow="true"] {
+      padding-inline: 32px;
+    }
+
+    .tl-hand-scroll[data-density="crowded"] > .tl-card + .tl-card {
+      margin-inline-start: calc(var(--card-w-hand) * -0.45);
+    }
+
+    .tl-hand-nav-btn {
+      width: 26px;
+      height: 26px;
+    }
+
+    .tl-card[data-selected="true"] {
+      transform: translateY(-8px);
+    }
+
+    .tl-lobby-stage {
+      gap: var(--sp-2);
+      padding-block: var(--sp-2);
+    }
+
+    .tl-lobby-emblem {
+      width: 28px;
+      height: 28px;
+    }
+
+    .tl-lobby-title {
+      font-size: var(--fs-xl);
+    }
+  }
+}

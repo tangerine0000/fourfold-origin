@@ -3,7 +3,6 @@ import {
   Avatar,
   Badge,
   Button,
-  Chip,
   Modal,
   Sheet,
   SheetBody,
@@ -12,14 +11,13 @@ import {
 } from "tabletop-ui/react";
 import type { PlayerState } from "../engine";
 
-const PLAYER_COUNTS = [2, 3, 4, 5, 6] as const;
-
 export interface VictoryModalProps {
   readonly open: boolean;
   readonly winner: PlayerState | null;
   readonly players: readonly PlayerState[];
   readonly turnNumber: number;
   readonly onNewGame: () => void;
+  readonly onReturnToLobby: () => void;
 }
 
 export function VictoryModal({
@@ -28,6 +26,7 @@ export function VictoryModal({
   players,
   turnNumber,
   onNewGame,
+  onReturnToLobby,
 }: VictoryModalProps) {
   const humanWon = winner?.id === "human";
 
@@ -44,7 +43,7 @@ export function VictoryModal({
           <h2>{humanWon ? "Viên Mãn!" : "Kết Thúc Ván"}</h2>
         </SheetHead>
 
-        <SheetBody>
+        <SheetBody className="text-ink">
           {winner ? (
             <div className="flex items-center gap-3">
               <Avatar
@@ -73,9 +72,14 @@ export function VictoryModal({
             ))}
           </div>
 
-          <Button variant="primary" wide onClick={onNewGame}>
-            Chơi Ván Mới
-          </Button>
+          <div className="flex flex-col gap-2">
+            <Button variant="primary" wide onClick={onNewGame}>
+              Chơi Ván Mới
+            </Button>
+            <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
+              Về Sảnh Chờ
+            </Button>
+          </div>
         </SheetBody>
       </Sheet>
     </Modal>
@@ -89,11 +93,11 @@ export interface SettingsModalProps {
   readonly muted: boolean;
   readonly hapticsOn: boolean;
   readonly onClose: () => void;
-  readonly onChangePlayerCount: (count: number) => void;
   readonly onToggleTheme: () => void;
   readonly onToggleMute: (nextMuted: boolean) => void;
   readonly onToggleHaptics: (nextEnabled: boolean) => void;
   readonly onRestart: () => void;
+  readonly onReturnToLobby: () => void;
 }
 
 export function SettingsModal({
@@ -103,11 +107,11 @@ export function SettingsModal({
   muted,
   hapticsOn,
   onClose,
-  onChangePlayerCount,
   onToggleTheme,
   onToggleMute,
   onToggleHaptics,
   onRestart,
+  onReturnToLobby,
 }: SettingsModalProps) {
   return (
     <Modal open={open} onClose={onClose} label="Cài đặt">
@@ -116,21 +120,12 @@ export function SettingsModal({
           <h2>Cài Đặt Bàn Đấu</h2>
         </SheetHead>
 
-        <SheetBody>
-          <div className="flex flex-col gap-2">
-            <span className="font-semibold">Số người chơi (2–6)</span>
-            <div className="grid grid-cols-5 gap-2" role="group" aria-label="Chọn số người chơi">
-              {PLAYER_COUNTS.map((count) => (
-                <Chip
-                  key={count}
-                  size="sm"
-                  selected={playerCount === count}
-                  onClick={() => onChangePlayerCount(count)}
-                >
-                  <span className="num">{count}</span>
-                </Chip>
-              ))}
-            </div>
+        <SheetBody className="text-ink">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-semibold">Số người chơi</span>
+            <Badge variant="neutral" className="num">
+              {playerCount} người · Đổi ở Sảnh chờ
+            </Badge>
           </div>
 
           <Switch
@@ -158,8 +153,11 @@ export function SettingsModal({
             <Button variant="primary" wide onClick={onRestart}>
               Chơi Lại Ván Mới
             </Button>
-            <Button variant="ghost" size="sm" wide onClick={onClose}>
-              Đóng
+            <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
+              Về Sảnh Chờ
+            </Button>
+            <Button variant="link" size="sm" wide onClick={onClose}>
+              Tiếp Tục Ván Đấu
             </Button>
           </div>
         </SheetBody>
@@ -182,10 +180,13 @@ export function RulesModal({
           <h2>Luật Chơi Cơ Bản</h2>
         </SheetHead>
 
-        <SheetBody>
+        <SheetBody className="text-ink">
           <div className="flex flex-col gap-2">
             <p>
               Hỗ trợ <strong>2–6 người chơi</strong> (chuẩn 1 bộ 108 lá, mặc định 4 người). Đánh bài cùng hệ Tứ Linh (Long · Phụng · Lân · Quy) hoặc cùng số / ký hiệu với lá trên bàn.
+            </p>
+            <p>
+              <strong>Rút bài:</strong> Chạm nọc bài để rút 1 lá trong lượt của bạn (kể cả khi đang có lá hợp lệ). Nếu lá vừa rút đánh được, bạn có thể đánh ngay hoặc bấm Bỏ lượt.
             </p>
             <p>
               <strong>Định Thân (⊘):</strong> Mất lượt người kế tiếp.
@@ -197,10 +198,10 @@ export function RulesModal({
               <strong>Song Chưởng (+2):</strong> Người kế rút 2 lá và mất lượt.
             </p>
             <p>
-              <strong>Hoán Khí / Linh Bạo (+4):</strong> Đổi hệ tùy ý; Linh Bạo buộc người kế rút 4 lá.
+              <strong>Hoán Khí / Linh Bạo (+4):</strong> Đổi hệ tùy ý; Linh Bạo buộc người kế rút 4 lá và mất lượt.
             </p>
             <p>
-              <strong>Độ Kiếp!:</strong> Bấm khi còn 2 lá (trước khi đánh) hoặc ngay khi còn 1 lá. Quên bấm sẽ bị phạt +2 lá!
+              <strong>Độ Kiếp!:</strong> Bấm khi còn 2 lá (trước khi đánh) hoặc ngay khi còn 1 lá. Quên bấm và bị bắt (hoặc cố đánh lá cuối ở lượt nối tiếp) sẽ bị phạt +2 lá!
             </p>
           </div>
 

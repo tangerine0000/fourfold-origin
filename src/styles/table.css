@@ -131,26 +131,34 @@
     text-align: center;
   }
 
+  .tl-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
   .tl-skip-seal {
     position: absolute;
     inset: 0;
     z-index: 3;
     display: grid;
     place-items: center;
-    border-radius: var(--r-md);
-    background-color: color-mix(in srgb, var(--table-deep) 74%, transparent);
+    border-radius: var(--r-round);
+    background-color: color-mix(in srgb, var(--table-deep) 68%, transparent);
     pointer-events: none;
   }
 
   .tl-skip-seal-badge {
-    padding: 2px var(--sp-2);
+    padding: 1px var(--sp-2);
     border-radius: var(--r-xs);
-    border: 1.5px solid var(--son-bright);
+    border: 1px solid var(--son-bright);
     background-color: var(--son-deep);
     color: var(--paper);
     font-size: var(--fs-2xs);
     font-weight: var(--fw-bold);
     text-transform: uppercase;
+    white-space: nowrap;
+    transform: scale(0.84);
   }
 
   .tl-delta-badge {
@@ -165,18 +173,6 @@
     font-size: var(--fs-sm);
     font-weight: var(--fw-bold);
     box-shadow: var(--shadow-sm);
-  }
-
-  .tl-catch-btn {
-    padding: 1px var(--sp-2);
-    border-radius: var(--r-pill);
-    border: 1px solid var(--gold);
-    background-color: var(--son);
-    color: var(--white);
-    font-size: var(--fs-2xs);
-    font-weight: var(--fw-bold);
-    cursor: pointer;
-    white-space: nowrap;
   }
 
   /* Open Center Piles Hub */
@@ -273,7 +269,9 @@
     left: 0;
     right: 0;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    gap: var(--sp-2);
     pointer-events: none;
     z-index: var(--z-floating);
   }
@@ -309,7 +307,7 @@
     width: max-content;
     max-width: calc(100% - 32px);
     margin-inline: auto;
-    z-index: var(--z-notify);
+    z-index: var(--z-mobile-icons);
     padding: var(--sp-3) var(--sp-10);
     border-radius: var(--r-pill);
     background-color: var(--table-deep);
@@ -322,64 +320,6 @@
     box-shadow: var(--shadow-pop);
     pointer-events: none;
     white-space: nowrap;
-  }
-
-  /* Bottom Tier Player Hand & Human Seat Chip */
-  .tl-hand-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp-3);
-    width: 100%;
-    min-height: 46px;
-  }
-
-  .tl-human-seat-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    padding: var(--sp-1) var(--sp-4);
-    border-radius: var(--r-pill);
-    flex-shrink: 0;
-  }
-
-  .tl-human-seat-chip .tl-opponent-name {
-    font-size: var(--fs-sm);
-  }
-
-  .tl-hand-scroll {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    display: flex;
-    align-items: flex-end;
-    gap: var(--sp-2);
-    overflow-x: auto;
-    overflow-y: visible;
-    padding-top: 20px;
-    padding-inline: var(--sp-2);
-    padding-bottom: var(--sp-1);
-    scrollbar-width: none;
-    touch-action: pan-x;
-    overscroll-behavior-x: contain;
-  }
-
-  .tl-hand-scroll > .tl-card:first-child {
-    margin-inline-start: auto;
-  }
-
-  .tl-hand-scroll > .tl-card:last-child {
-    margin-inline-end: auto;
-  }
-
-  .tl-hand-scroll::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tl-hand-hint {
-    font-size: var(--fs-xs);
-    color: var(--gold-light);
-    font-weight: var(--fw-semibold);
   }
 
   /* 4-Quadrant Gạch Bông Wild Wheel */
@@ -455,32 +395,20 @@
       gap: var(--sp-3);
     }
 
-    .tl-seat-card .ui-avatar,
-    .tl-human-seat-chip .ui-avatar {
+    .tl-seat-card .ui-avatar {
       width: 46px;
       height: 46px;
       border-width: 2.5px;
     }
 
-    .tl-seat-card .tl-opponent-name,
-    .tl-human-seat-chip .tl-opponent-name {
+    .tl-seat-card .tl-opponent-name {
       font-size: var(--fs-md);
-    }
-
-    .tl-human-seat-chip {
-      padding: var(--sp-2) var(--sp-5);
-      gap: var(--sp-3);
     }
 
     .tl-suit-emblem,
     .tl-direction-ring {
       width: 44px;
       height: 44px;
-    }
-
-    .tl-hand-scroll {
-      gap: var(--sp-3);
-      padding-top: 22px;
     }
   }
 }

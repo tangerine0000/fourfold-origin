@@ -1,7 +1,7 @@
 import type { Vfx2DSpawnContext } from "tabletop-ui/vfx2d";
 import type { Suit } from "../engine/types";
 
-export type VFXEffectKind = "skip" | "reverse" | "draw2" | "wild" | "wild4" | "turn" | "draw_prompt";
+export type VFXEffectKind = "skip" | "reverse" | "draw2" | "wild" | "wild4" | "draw_prompt";
 
 export type VFXPoint = [number, number];
 

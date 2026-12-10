@@ -21,6 +21,7 @@ export interface PlayingCardProps {
   readonly onPointerMove?: PointerEventHandler<HTMLButtonElement>;
   readonly onPointerUp?: PointerEventHandler<HTMLButtonElement>;
   readonly onPointerCancel?: PointerEventHandler<HTMLButtonElement>;
+  readonly onLostPointerCapture?: PointerEventHandler<HTMLButtonElement>;
 }
 
 function getCornerLabel(card: CardModel): string {
@@ -63,6 +64,7 @@ export function Card({
   onPointerMove,
   onPointerUp,
   onPointerCancel,
+  onLostPointerCapture,
 }: PlayingCardProps) {
   const sizeClass =
     size === "sm" ? "tl-card--sm" : size === "md" ? "tl-card--md" : "tl-card--hand";
@@ -126,6 +128,7 @@ export function Card({
       <button
         type="button"
         className={`tl-card ${sizeClass} ${clickableClass} ${className}`.trim()}
+        data-card-id={card.id}
         data-suit={suitAttr}
         data-selected={selected ? "true" : "false"}
         data-playable={playable ? "true" : "false"}
@@ -137,6 +140,7 @@ export function Card({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onLostPointerCapture}
       >
         {content}
       </button>

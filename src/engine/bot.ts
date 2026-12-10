@@ -9,6 +9,7 @@ import {
   drawCard,
   getNextPlayerIndex,
   getPlayableCards,
+  passTurn,
   penalizeMissedDoKiep,
   playCard,
 } from "./game";
@@ -18,7 +19,8 @@ export type BotAction =
   | { readonly type: "penalize_do_kiep"; readonly targetPlayerId: string }
   | { readonly type: "call_do_kiep" }
   | { readonly type: "play"; readonly cardId: string; readonly chosenSuit?: Suit }
-  | { readonly type: "draw" };
+  | { readonly type: "draw" }
+  | { readonly type: "pass" };
 
 export function choosePreferredSuit(hand: readonly Card[]): Suit {
   const counts: Record<Suit, number> = {
@@ -87,14 +89,14 @@ export function chooseBotMove(
 
   if (canCallDoKiep(state, botId, hooks)) {
     const roll = nextRandom(state.rngState ^ state.turnNumber).value;
-    if (roll < 0.88) {
+    if (roll < 0.85) {
       return { type: "call_do_kiep" };
     }
   }
 
   const playable = getPlayableCards(state, botId, hooks);
   if (playable.length === 0) {
-    return { type: "draw" };
+    return state.pendingDrawnCardId !== null ? { type: "pass" } : { type: "draw" };
   }
 
   const nextIdx = getNextPlayerIndex(state.currentPlayerIndex, state.direction, state.players.length, 1);
@@ -116,7 +118,7 @@ export function chooseBotMove(
   }
 
   if (!bestCard) {
-    return { type: "draw" };
+    return state.pendingDrawnCardId !== null ? { type: "pass" } : { type: "draw" };
   }
 
   if (bestCard.rank === "wild" || bestCard.rank === "wild4") {
@@ -161,6 +163,8 @@ export function simulateGame(
       state = callDoKiep(state, current.id);
     } else if (action.type === "play") {
       state = playCard(state, current.id, action.cardId, action.chosenSuit);
+    } else if (action.type === "pass") {
+      state = passTurn(state, current.id);
     } else {
       state = drawCard(state, current.id);
     }

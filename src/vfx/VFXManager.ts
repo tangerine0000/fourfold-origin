@@ -23,22 +23,35 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+export const DEFAULT_VFX_TIME_SCALE = 0.5;
+
 export class VFXManager {
   private readonly effects = new Map<VFXEffectKind, IVFXEffect>();
   private readonly state: Vfx2DState = createEmptyVfx2DState();
   private readonly timers = new Set<number>();
+  private readonly timeScale: number;
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private rafId: number | null = null;
   private lastTimestamp = 0;
+
+  constructor(timeScale = DEFAULT_VFX_TIME_SCALE) {
+    this.timeScale = Math.max(0.1, timeScale);
+  }
 
   register(effect: IVFXEffect): void {
     this.effects.set(effect.kind, effect);
   }
 
   attachCanvas(canvas: HTMLCanvasElement | null): void {
+    if (canvas === null) {
+      this.clear();
+      this.canvas = null;
+      this.ctx = null;
+      return;
+    }
     this.canvas = canvas;
-    this.ctx = canvas ? canvas.getContext("2d") : null;
+    this.ctx = canvas.getContext("2d");
     this.syncCanvasSize();
   }
 
@@ -93,10 +106,13 @@ export class VFXManager {
       spawnBurst: createSpawnBurst(this.state, scale),
       schedule: (delayMs, fn) => {
         if (typeof window === "undefined") return;
+        const scaledDelayMs = Math.round(delayMs / this.timeScale);
         const id = window.setTimeout(() => {
           this.timers.delete(id);
+          if (!this.canvas || !this.ctx) return;
           fn();
-        }, delayMs);
+          this.ensureLoop();
+        }, scaledDelayMs);
         this.timers.add(id);
       },
     };
@@ -111,6 +127,7 @@ export class VFXManager {
 
     const step = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTimestamp) / 1000));
+      const scaledDt = dt * this.timeScale;
       this.lastTimestamp = now;
 
       if (!this.canvas || !this.ctx) {
@@ -121,7 +138,7 @@ export class VFXManager {
       const active = renderVfx2DFrame(
         this.ctx,
         this.state,
-        dt,
+        scaledDt,
         this.canvas.clientWidth,
         this.canvas.clientHeight
       );
@@ -136,7 +153,7 @@ export class VFXManager {
     this.rafId = window.requestAnimationFrame(step);
   }
 
-  dispose(): void {
+  clear(): void {
     if (this.rafId !== null && typeof window !== "undefined") {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -152,6 +169,13 @@ export class VFXManager {
     this.state.bolts.length = 0;
     this.state.beams.length = 0;
     this.state.pillars.length = 0;
+    if (this.canvas && this.ctx) {
+      this.ctx.clearRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
+    }
+  }
+
+  dispose(): void {
+    this.clear();
     this.canvas = null;
     this.ctx = null;
   }
