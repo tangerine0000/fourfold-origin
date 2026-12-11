@@ -32,10 +32,12 @@ export interface TableViewModel {
   readonly opponents: readonly TableSeat[];
   readonly seats: readonly TableSeat[];
   readonly phase: GamePhase;
+  readonly stackingEnabled: boolean;
   readonly activePlayerId: string;
   readonly activeSuit: Suit;
   readonly direction: TurnDirection;
   readonly drawPileCount: number;
+  readonly pendingDrawCount: number;
   readonly topDiscard: Card | undefined;
   readonly pendingWild: PendingWildChoice | null;
   readonly pendingDrawnCardId: string | null;
@@ -100,10 +102,12 @@ export function fromOfflineState(state: GameState): TableViewModel {
     opponents: rotateOpponentsForSeat(seats, 0),
     seats,
     phase: state.phase,
+    stackingEnabled: state.stackingEnabled,
     activePlayerId: currentPlayer?.id ?? "",
     activeSuit: state.activeSuit,
     direction: state.direction,
     drawPileCount: state.drawPile.length,
+    pendingDrawCount: state.pendingDrawCount,
     topDiscard: state.discardPile[state.discardPile.length - 1],
     pendingWild: state.pendingWild,
     pendingDrawnCardId: state.pendingDrawnCardId,
@@ -145,10 +149,12 @@ export function fromOnlineView(
     opponents: rotateOpponentsForSeat(seats, localIdx),
     seats,
     phase: match.phase,
+    stackingEnabled: match.stackingEnabled,
     activePlayerId: currentSeat?.id ?? "",
     activeSuit: match.activeSuit,
     direction: match.direction,
     drawPileCount: match.drawPileCount,
+    pendingDrawCount: match.pendingDrawCount,
     topDiscard: match.topDiscard ?? undefined,
     pendingWild: match.pendingWild,
     pendingDrawnCardId: match.pendingDrawnCardId,

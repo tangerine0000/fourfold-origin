@@ -113,6 +113,17 @@ describe("Multiplayer HTTP & WebSocket Server", () => {
     expect(afterBotHost.seats[2]?.ready).toBe(true);
     await guest.client.nextSyncView();
 
+    // Guest readies again -> Host toggles stackingEnabled: false -> resets ready & propagates config
+    guest.client.send({ type: "ToggleReady" });
+    await host.client.nextSyncView();
+    await guest.client.nextSyncView();
+
+    host.client.send({ type: "ConfigureRoom", payload: { stackingEnabled: false } });
+    const afterStackHost = await host.client.nextSyncView();
+    expect(afterStackHost.config.stackingEnabled).toBe(false);
+    expect(afterStackHost.seats[1]?.ready).toBe(false);
+    await guest.client.nextSyncView();
+
     // Guest readies again -> Host starts match
     guest.client.send({ type: "ToggleReady" });
     await host.client.nextSyncView();
@@ -123,6 +134,10 @@ describe("Multiplayer HTTP & WebSocket Server", () => {
     const guestMatchView = await guest.client.nextSyncView();
 
     expect(hostMatchView.isGameStarted).toBe(true);
+    expect(hostMatchView.config.stackingEnabled).toBe(false);
+    expect(hostMatchView.match?.stackingEnabled).toBe(false);
+    expect(guestMatchView.match?.stackingEnabled).toBe(false);
+    expect(hostMatchView.match?.pendingDrawCount).toBe(0);
     expect(hostMatchView.match?.myHand).toHaveLength(7);
     expect(guestMatchView.match?.myHand).toHaveLength(7);
 
@@ -217,7 +232,7 @@ describe("Multiplayer HTTP & WebSocket Server", () => {
   it("allows Rematch with skipReadyCheck when all guests were cleared by match start", async () => {
     const { validateCanStartMatch } = await import("../roomWaiting");
     const waiting = {
-      config: { maxPlayers: 4, mode: "classic" as const },
+      config: { maxPlayers: 4, mode: "classic" as const, stackingEnabled: true },
       seats: [
         { id: "h", name: "Host", avatarId: "dragon", isBot: false, isConnected: true, autoBot: false },
         { id: "g", name: "Guest", avatarId: "tiger", isBot: false, isConnected: true, autoBot: false },

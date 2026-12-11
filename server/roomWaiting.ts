@@ -73,12 +73,21 @@ export function applyWaitingRoomAction(
   }
 
   if (msg.type === "ConfigureRoom") {
+    const nextMax =
+      msg.payload.maxPlayers !== undefined
+        ? Math.max(
+            Math.max(minPlayersAllowed, state.seats.length),
+            Math.min(MAX_PLAYERS, msg.payload.maxPlayers)
+          )
+        : state.config.maxPlayers;
+    const nextStacking =
+      msg.payload.stackingEnabled !== undefined
+        ? msg.payload.stackingEnabled
+        : state.config.stackingEnabled;
     state.config = {
       ...state.config,
-      maxPlayers: Math.max(
-        Math.max(minPlayersAllowed, state.seats.length),
-        Math.min(MAX_PLAYERS, msg.payload.maxPlayers)
-      ),
+      maxPlayers: nextMax,
+      stackingEnabled: nextStacking,
     };
     state.readyPlayers.clear();
     return { ok: true };

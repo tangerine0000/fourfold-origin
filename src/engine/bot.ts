@@ -136,8 +136,15 @@ export function chooseBotMove(
 export function simulateGame(
   seed: number,
   maxTurns = 400,
-  playerCount = 4
-): { readonly winnerId: string | null; readonly turns: number; readonly totalCards: number } {
+  playerCount = 4,
+  stackingEnabled = true
+): {
+  readonly winnerId: string | null;
+  readonly turns: number;
+  readonly totalCards: number;
+  readonly maxStack: number;
+  readonly stackChains: number;
+} {
   const clampedCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.round(playerCount)));
   const botPlayers = PLAYER_ROSTER.slice(0, clampedCount).map((p, idx) => ({
     ...p,
@@ -147,9 +154,12 @@ export function simulateGame(
 
   let state = createGame({
     seed,
+    stackingEnabled,
     players: botPlayers,
   });
 
+  let maxStack = 0;
+  let stackChains = 0;
   let guard = 0;
   while (state.phase !== "finished" && guard < maxTurns * 2) {
     guard += 1;
@@ -168,6 +178,13 @@ export function simulateGame(
     } else {
       state = drawCard(state, current.id);
     }
+
+    for (const evt of state.lastEvents) {
+      if (evt.type === "draw_stacked") {
+        if (evt.total > maxStack) maxStack = evt.total;
+        if (evt.total > evt.added) stackChains += 1;
+      }
+    }
   }
 
   const totalCards =
@@ -179,5 +196,7 @@ export function simulateGame(
     winnerId: state.winnerId,
     turns: state.turnNumber,
     totalCards,
+    maxStack,
+    stackChains,
   };
 }

@@ -5,6 +5,7 @@ import type { GameState, Suit } from "../engine";
 import { getStoredSessionToken, useRoomSession } from "../net";
 import { isHapticsEnabled, setHapticsEnabled, triggerHaptic } from "../utils/haptics";
 import { loadStoredProfile, saveStoredProfile } from "./profilePrefs";
+import { loadStoredStacking, saveStoredStacking } from "./rulePrefs";
 import { fromOfflineState, fromOnlineView } from "./tableAdapter";
 import { applyAndSaveTheme, loadStoredTheme } from "./themePrefs";
 import { useOfflineMatch } from "./useOfflineMatch";
@@ -12,8 +13,10 @@ import { useTableFeedback } from "./useTableFeedback";
 
 export function useGameController() {
   const initialProfile = useMemo(() => loadStoredProfile(), []);
+  const initialStacking = useMemo(() => loadStoredStacking(), []);
   const [playerName, setPlayerName] = useState<string>(initialProfile.name);
   const [playerAvatarId, setPlayerAvatarId] = useState<string>(initialProfile.avatarId);
+  const [stackingEnabled, setStackingEnabled] = useState<boolean>(initialStacking);
   const [offlinePlaying, setOfflinePlaying] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [themeId, setThemeId] = useState<ThemeId>(() => loadStoredTheme());
@@ -45,6 +48,7 @@ export function useGameController() {
     modalPaused,
     initialName: initialProfile.name,
     initialAvatarId: initialProfile.avatarId,
+    initialStacking,
     onTransition: handleOfflineTransition,
   });
 
@@ -171,8 +175,9 @@ export function useGameController() {
     resetFeedback();
     prevNeedsDrawRef.current = false;
     saveStoredProfile({ name: playerName, avatarId: playerAvatarId });
+    saveStoredStacking(stackingEnabled);
     closeAllModals();
-    offline.startOfflineMatch(offline.playerCount, playerName, playerAvatarId);
+    offline.startOfflineMatch(offline.playerCount, playerName, playerAvatarId, stackingEnabled);
     setOfflinePlaying(true);
     playSound("confirm");
     triggerHaptic("tap");
@@ -182,10 +187,11 @@ export function useGameController() {
     resetFeedback();
     prevNeedsDrawRef.current = false;
     saveStoredProfile({ name: playerName, avatarId: playerAvatarId });
+    saveStoredStacking(stackingEnabled);
     closeAllModals();
     setOfflinePlaying(false);
     offline.setPlayerCount(maxPlayers);
-    roomSession.createRoom(playerName, playerAvatarId, maxPlayers);
+    roomSession.createRoom(playerName, playerAvatarId, maxPlayers, stackingEnabled);
     playSound("confirm");
     triggerHaptic("tap");
   }
@@ -229,7 +235,7 @@ export function useGameController() {
     if (isOnlineMatch) {
       roomSession.send({ type: "Rematch" });
     } else {
-      offline.startOfflineMatch(offline.playerCount, playerName, playerAvatarId);
+      offline.startOfflineMatch(offline.playerCount, playerName, playerAvatarId, stackingEnabled);
     }
     playSound("confirm");
   }
@@ -319,6 +325,13 @@ export function useGameController() {
     if (nextEnabled) triggerHaptic("tap");
   }
 
+  function toggleStacking(nextEnabled: boolean) {
+    saveStoredStacking(nextEnabled);
+    setStackingEnabled(nextEnabled);
+    playSound("step");
+    triggerHaptic("tap");
+  }
+
   function toggleTheme() {
     const nextTheme: ThemeId = themeId === "saigon" ? "jade-imperial" : "saigon";
     applyAndSaveTheme(nextTheme);
@@ -333,6 +346,7 @@ export function useGameController() {
     themeId,
     muted,
     hapticsOn,
+    stackingEnabled,
     settingsOpen,
     setSettingsOpen,
     rulesOpen,
@@ -370,6 +384,7 @@ export function useGameController() {
     pickWildSuit,
     toggleMute,
     toggleHaptics,
+    toggleStacking,
     toggleTheme,
   };
 }

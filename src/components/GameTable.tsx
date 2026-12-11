@@ -70,6 +70,7 @@ export function GameTable() {
             activeSuit={tableModel.activeSuit}
             direction={tableModel.direction}
             drawPileCount={tableModel.drawPileCount}
+            pendingDrawCount={tableModel.pendingDrawCount}
             topDiscard={tableModel.topDiscard}
             canHumanDraw={c.canHumanDraw}
             needsHumanDraw={c.needsHumanDraw}
@@ -92,6 +93,7 @@ export function GameTable() {
             showDoKiepButton={tableModel.showDoKiepButton}
             needsDraw={c.needsHumanDraw}
             canPassTurn={c.canHumanPass}
+            pendingDrawCount={tableModel.pendingDrawCount}
             catchableOpponent={c.catchableOpponent}
             humanCalledDoKiep={Boolean(tableModel.localSeat?.calledDoKiep)}
             humanDelta={feedback.hitDeltas[tableModel.localPlayerId]}
@@ -110,6 +112,8 @@ export function GameTable() {
               tableModel.pendingWild?.playerId === tableModel.localPlayerId
             }
             isWild4={tableModel.pendingWild?.card.rank === "wild4"}
+            pendingDrawCount={tableModel.pendingDrawCount}
+            stackingEnabled={tableModel.stackingEnabled}
             onPickSuit={c.pickWildSuit}
           />
 
@@ -132,6 +136,7 @@ export function GameTable() {
             roomId={tableModel.roomId}
             isOnline={tableModel.isOnline}
             isHost={tableModel.isHost}
+            stackingEnabled={tableModel.stackingEnabled}
             themeId={c.themeId}
             muted={c.muted}
             hapticsOn={c.hapticsOn}
@@ -157,6 +162,7 @@ export function GameTable() {
           initialRoomCode={roomSession.initialRoomFromUrl}
           isConnecting={roomSession.isConnecting}
           roomError={roomSession.error}
+          stackingEnabled={c.stackingEnabled}
           onClearRoomError={roomSession.clearError}
           onChangePlayerCount={c.setOfflinePlayerCount}
           onChangePlayerName={c.changePlayerName}
@@ -165,6 +171,7 @@ export function GameTable() {
           onToggleTheme={c.toggleTheme}
           onToggleMute={c.toggleMute}
           onToggleHaptics={c.toggleHaptics}
+          onToggleStacking={c.toggleStacking}
           onOpenGallery={() => c.setGalleryOpen(true)}
           onOpenRules={() => c.setRulesOpen(true)}
           onCreateRoom={c.createOnlineRoom}

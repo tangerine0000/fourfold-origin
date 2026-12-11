@@ -229,6 +229,16 @@ export function WaitingRoom({
               </div>
 
               <Switch
+                checked={view.config.stackingEnabled}
+                disabled={!isHost}
+                onChange={(next) =>
+                  onSend({ type: "ConfigureRoom", payload: { stackingEnabled: next } })
+                }
+                label="Luật cộng dồn (+2 / +4)"
+                hint="+2 đè +2, +4 đè +2/+4; +2 cùng hệ đè được +4"
+              />
+
+              <Switch
                 checked={!muted}
                 onChange={(soundOn) => onToggleMute(!soundOn)}
                 label="Âm thanh hiệu ứng"

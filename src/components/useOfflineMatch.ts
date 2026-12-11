@@ -19,13 +19,20 @@ export interface UseOfflineMatchOptions {
   readonly modalPaused: boolean;
   readonly initialName: string;
   readonly initialAvatarId: string;
+  readonly initialStacking: boolean;
   readonly onTransition: (nextState: GameState) => void;
 }
 
-function createMatchState(count: number, name: string, avatarId: string): GameState {
+function createMatchState(
+  count: number,
+  name: string,
+  avatarId: string,
+  stackingEnabled: boolean
+): GameState {
   const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
   return createGame({
     seed,
+    stackingEnabled,
     players: createPlayersForCount(count, { name, avatarId }),
   });
 }
@@ -35,11 +42,12 @@ export function useOfflineMatch({
   modalPaused,
   initialName,
   initialAvatarId,
+  initialStacking,
   onTransition,
 }: UseOfflineMatchOptions) {
   const [playerCount, setPlayerCount] = useState<number>(DEFAULT_PLAYER_COUNT);
   const [gameState, setGameState] = useState<GameState>(() =>
-    createMatchState(DEFAULT_PLAYER_COUNT, initialName, initialAvatarId)
+    createMatchState(DEFAULT_PLAYER_COUNT, initialName, initialAvatarId, initialStacking)
   );
 
   const commit = useCallback(
@@ -62,7 +70,16 @@ export function useOfflineMatch({
     const hasDraw2Event = gameState.lastEvents.some(
       (evt) => evt.type === "card_played" && evt.card.rank === "draw2"
     );
-    const baseDelayMs = hasWild4Event ? 2600 : hasDraw2Event ? 1900 : 640;
+    const hasStackPenaltyEvent = gameState.lastEvents.some(
+      (evt) => evt.type === "cards_drawn" && evt.reason === "stack_penalty"
+    );
+    const baseDelayMs = hasWild4Event
+      ? 2600
+      : hasDraw2Event
+        ? 1900
+        : hasStackPenaltyEvent
+          ? 1100
+          : 640;
     const delayMs =
       gameState.vulnerableDoKiepPlayerId !== null ? Math.max(2400, baseDelayMs) : baseDelayMs;
 
@@ -85,9 +102,9 @@ export function useOfflineMatch({
   }, [active, commit, gameState, modalPaused]);
 
   const startOfflineMatch = useCallback(
-    (nextCount: number, name: string, avatarId: string) => {
+    (nextCount: number, name: string, avatarId: string, stackingEnabled: boolean) => {
       setPlayerCount(nextCount);
-      setGameState(createMatchState(nextCount, name, avatarId));
+      setGameState(createMatchState(nextCount, name, avatarId, stackingEnabled));
     },
     []
   );

@@ -62,7 +62,7 @@ export class RoomActor {
   private readonly timers: RoomTimerManager;
 
   private readonly waiting: WaitingState = {
-    config: { maxPlayers: DEFAULT_PLAYER_COUNT, mode: "classic" },
+    config: { maxPlayers: DEFAULT_PLAYER_COUNT, mode: "classic", stackingEnabled: true },
     seats: [],
     hostId: null,
     readyPlayers: new Set<string>(),
@@ -334,6 +334,7 @@ export class RoomActor {
     this.gameState = createGame({
       seed: randomInt(1, 0xffffffff),
       mode: this.waiting.config.mode,
+      stackingEnabled: this.waiting.config.stackingEnabled,
       players: toEnginePlayerConfigs(this.waiting.seats),
     });
     this.botStreak = 0;

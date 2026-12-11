@@ -81,7 +81,16 @@ export function computeBotDelayMs(state: GameState): number {
   const hasDraw2Event = state.lastEvents.some(
     (evt) => evt.type === "card_played" && evt.card.rank === "draw2"
   );
-  const baseDelayMs = hasWild4Event ? 2600 : hasDraw2Event ? 1900 : 640;
+  const hasStackPenaltyEvent = state.lastEvents.some(
+    (evt) => evt.type === "cards_drawn" && evt.reason === "stack_penalty"
+  );
+  const baseDelayMs = hasWild4Event
+    ? 2600
+    : hasDraw2Event
+      ? 1900
+      : hasStackPenaltyEvent
+        ? 1100
+        : 640;
   return state.vulnerableDoKiepPlayerId !== null
     ? Math.max(2400, baseDelayMs)
     : baseDelayMs;

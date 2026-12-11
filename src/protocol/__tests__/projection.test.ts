@@ -56,8 +56,9 @@ describe("Protocol — Room Code, Readiness & Fog-of-War", () => {
   it("projects match state with strict fog-of-war per recipient", () => {
     const players = createPlayersForCount(3, { name: "Chủ Bàn", avatarId: "dragon" });
     const state = {
-      ...createGame({ seed: 2026, players }),
+      ...createGame({ seed: 2026, players, stackingEnabled: false }),
       pendingDrawnCardId: "test-drawn-card",
+      pendingDrawCount: 4,
     };
 
     const p0View = projectMatchForPlayer(state, players[0]!.id);
@@ -67,6 +68,8 @@ describe("Protocol — Room Code, Readiness & Fog-of-War", () => {
     expect(p1View.myHand).toEqual(state.players[1]!.hand);
     expect(p0View.myHand).not.toEqual(p1View.myHand);
     expect(p0View.drawPileCount).toBe(state.drawPile.length);
+    expect(p0View.stackingEnabled).toBe(false);
+    expect(p0View.pendingDrawCount).toBe(4);
     expect(p0View.pendingDrawnCardId).toBe("test-drawn-card");
     expect(p1View.pendingDrawnCardId).toBeNull();
     expect(p1View.playableCardIds).toEqual([]);
@@ -97,6 +100,18 @@ describe("Protocol — Room Code, Readiness & Fog-of-War", () => {
       payload: { cardId: "wild-1", chosenSuit: "phung" },
     });
 
+    expect(
+      parseClientMessage(
+        JSON.stringify({
+          type: "ConfigureRoom",
+          payload: { stackingEnabled: false },
+        })
+      )
+    ).toEqual({
+      type: "ConfigureRoom",
+      payload: { stackingEnabled: false },
+    });
+
     expect(parseClientMessage("{bad json")).toBeNull();
     expect(parseClientMessage(JSON.stringify({ type: "UnknownMsg" }))).toBeNull();
     expect(
@@ -112,6 +127,22 @@ describe("Protocol — Room Code, Readiness & Fog-of-War", () => {
         JSON.stringify({
           type: "ConfigureRoom",
           payload: { maxPlayers: 3.5 },
+        })
+      )
+    ).toBeNull();
+    expect(
+      parseClientMessage(
+        JSON.stringify({
+          type: "ConfigureRoom",
+          payload: {},
+        })
+      )
+    ).toBeNull();
+    expect(
+      parseClientMessage(
+        JSON.stringify({
+          type: "ConfigureRoom",
+          payload: { stackingEnabled: "yes" },
         })
       )
     ).toBeNull();

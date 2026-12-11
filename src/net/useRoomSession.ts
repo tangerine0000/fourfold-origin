@@ -44,7 +44,10 @@ export function useRoomSession() {
   const activeRoomRef = useRef("");
   const playerNameRef = useRef("Bạn");
   const avatarIdRef = useRef("dragon");
-  const pendingMaxPlayersRef = useRef<number | null>(null);
+  const pendingCreateConfigRef = useRef<{
+    readonly maxPlayers: number;
+    readonly stackingEnabled: boolean;
+  } | null>(null);
   const lastStateRevRef = useRef(0);
   const errorSeqRef = useRef(0);
 
@@ -179,13 +182,16 @@ export function useRoomSession() {
               error: null,
             }));
 
-            const maxPlayers = pendingMaxPlayersRef.current;
-            pendingMaxPlayersRef.current = null;
-            if (maxPlayers !== null && maxPlayers !== 4) {
+            const pendingCfg = pendingCreateConfigRef.current;
+            pendingCreateConfigRef.current = null;
+            if (pendingCfg && (pendingCfg.maxPlayers !== 4 || !pendingCfg.stackingEnabled)) {
               ws.send(
                 JSON.stringify({
                   type: "ConfigureRoom",
-                  payload: { maxPlayers },
+                  payload: {
+                    maxPlayers: pendingCfg.maxPlayers,
+                    stackingEnabled: pendingCfg.stackingEnabled,
+                  },
                 } satisfies ClientMessage)
               );
             }
@@ -273,11 +279,11 @@ export function useRoomSession() {
   );
 
   const createRoom = useCallback(
-    (playerName: string, avatarId: string, maxPlayers: number) => {
+    (playerName: string, avatarId: string, maxPlayers: number, stackingEnabled = true) => {
       const cleanName = playerName.trim() || "Bạn";
       lastStateRevRef.current = 0;
       reconnectAttemptRef.current = 0;
-      pendingMaxPlayersRef.current = maxPlayers;
+      pendingCreateConfigRef.current = { maxPlayers, stackingEnabled };
       openWebSocket("", cleanName, avatarId, true);
     },
     [openWebSocket]
@@ -316,7 +322,7 @@ export function useRoomSession() {
 
       lastStateRevRef.current = 0;
       reconnectAttemptRef.current = 0;
-      pendingMaxPlayersRef.current = null;
+      pendingCreateConfigRef.current = null;
       openWebSocket(lookup.summary.roomId, cleanName, avatarId, false);
     },
     [emitError, openWebSocket]
@@ -333,7 +339,7 @@ export function useRoomSession() {
     intentionalCloseRef.current = true;
     const roomToLeave = activeRoomRef.current;
     activeRoomRef.current = "";
-    pendingMaxPlayersRef.current = null;
+    pendingCreateConfigRef.current = null;
     lastStateRevRef.current = 0;
 
     if (roomToLeave) clearStoredSessionToken(roomToLeave);

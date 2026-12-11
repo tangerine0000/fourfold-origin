@@ -113,6 +113,7 @@ export interface SettingsModalProps {
   readonly roomId?: string | null;
   readonly isOnline?: boolean;
   readonly isHost?: boolean;
+  readonly stackingEnabled: boolean;
   readonly themeId: ThemeId;
   readonly muted: boolean;
   readonly hapticsOn: boolean;
@@ -131,6 +132,7 @@ export function SettingsModal({
   roomId = null,
   isOnline = false,
   isHost = true,
+  stackingEnabled,
   themeId,
   muted,
   hapticsOn,
@@ -142,6 +144,7 @@ export function SettingsModal({
   onReturnToLobby,
   onLeaveRoom,
 }: SettingsModalProps) {
+  const lobbyLabel = isOnline ? "Phòng chờ" : "Sảnh chờ";
   return (
     <Modal open={open} onClose={onClose} label="Cài đặt">
       <Sheet size="sm">
@@ -156,6 +159,13 @@ export function SettingsModal({
               {isOnline && roomId
                 ? `${roomId} · ${playerCount} người`
                 : `${playerCount} người · Đổi ở Sảnh chờ`}
+            </Badge>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-semibold">Luật cộng dồn</span>
+            <Badge variant={stackingEnabled ? "good" : "neutral"}>
+              {stackingEnabled ? `Bật · Đổi ở ${lobbyLabel}` : `Tắt · Đổi ở ${lobbyLabel}`}
             </Badge>
           </div>
 
@@ -243,10 +253,13 @@ export function RulesModal({
               <strong>Đảo Cực (⇄):</strong> Đảo chiều vòng đánh (bàn 2 người có tác dụng như Định Thân).
             </p>
             <p>
-              <strong>Song Chưởng (+2):</strong> Người kế rút 2 lá và mất lượt.
+              <strong>Song Chưởng (+2):</strong> Khi bật cộng dồn (mặc định), chuyển +2 vào chuỗi phạt cho người kế tiếp; khi tắt cộng dồn, người kế rút 2 lá và mất lượt.
             </p>
             <p>
-              <strong>Hoán Khí / Linh Bạo (+4):</strong> Đổi hệ tùy ý; Linh Bạo buộc người kế rút 4 lá và mất lượt.
+              <strong>Hoán Khí / Linh Bạo (+4):</strong> Đổi hệ tùy ý; Linh Bạo cộng dồn +4 sang người kế tiếp (hoặc buộc rút 4 lá và mất lượt khi tắt cộng dồn).
+            </p>
+            <p>
+              <strong>Cộng dồn (+2 / +4):</strong> Bật/tắt ở Sảnh chờ. Khi đang có chuỗi phạt: <strong>+2</strong> đè <strong>+2</strong> (mọi hệ); <strong>+4</strong> đè cả <strong>+2</strong> và <strong>+4</strong>; <strong>+2</strong> chỉ đè được <strong>+4</strong> khi <strong>cùng hệ Tứ Linh</strong> đang chọn. Không đè hoặc bấm <strong>Nhận phạt</strong> sẽ rút toàn bộ lá cộng dồn và mất lượt.
             </p>
             <p>
               <strong>Độ Kiếp!:</strong> Bấm khi còn 2 lá (trước khi đánh) hoặc ngay khi còn 1 lá. Quên bấm và bị bắt (hoặc cố đánh lá cuối ở lượt nối tiếp) sẽ bị phạt +2 lá!

@@ -20,7 +20,7 @@ export type TurnDirection = 1 | -1;
 
 export type GamePhase = "playing" | "awaiting_suit" | "finished";
 
-export type DrawReason = "draw" | "draw2" | "wild4" | "do_kiep_penalty";
+export type DrawReason = "draw" | "draw2" | "wild4" | "stack_penalty" | "do_kiep_penalty";
 
 export interface PlayerConfig {
   readonly id: string;
@@ -58,6 +58,13 @@ export type GameEvent =
       readonly reason: DrawReason;
     }
   | {
+      readonly type: "draw_stacked";
+      readonly playerId: string;
+      readonly added: 2 | 4;
+      readonly total: number;
+      readonly targetPlayerId: string;
+    }
+  | {
       readonly type: "turn_skipped";
       readonly sourcePlayerId: string;
       readonly targetPlayerId: string;
@@ -85,6 +92,7 @@ export type GameEvent =
 
 export interface GameState {
   readonly mode: GameMode;
+  readonly stackingEnabled: boolean;
   readonly phase: GamePhase;
   readonly players: readonly PlayerState[];
   readonly currentPlayerIndex: number;
@@ -94,6 +102,7 @@ export interface GameState {
   readonly activeSuit: Suit;
   readonly pendingWild: PendingWildChoice | null;
   readonly pendingDrawnCardId: string | null;
+  readonly pendingDrawCount: number;
   readonly skippedPlayerId: string | null;
   readonly vulnerableDoKiepPlayerId: string | null;
   readonly turnNumber: number;

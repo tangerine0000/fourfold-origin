@@ -42,10 +42,12 @@ export function projectMatchForPlayer(
 
   return {
     mode: state.mode,
+    stackingEnabled: state.stackingEnabled,
     phase: state.phase,
     currentPlayerIndex: state.currentPlayerIndex,
     direction: state.direction,
     drawPileCount: state.drawPile.length,
+    pendingDrawCount: state.pendingDrawCount,
     topDiscard: state.discardPile[state.discardPile.length - 1] ?? null,
     activeSuit: state.activeSuit,
     pendingWild: state.pendingWild,
@@ -126,11 +128,23 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 
     case "ConfigureRoom": {
       if (!isRecord(parsed.payload)) return null;
-      const { maxPlayers } = parsed.payload;
-      if (typeof maxPlayers !== "number" || !Number.isInteger(maxPlayers)) return null;
+      const { maxPlayers, stackingEnabled } = parsed.payload;
+      if (maxPlayers === undefined && stackingEnabled === undefined) return null;
+      if (
+        maxPlayers !== undefined &&
+        (typeof maxPlayers !== "number" || !Number.isInteger(maxPlayers))
+      ) {
+        return null;
+      }
+      if (stackingEnabled !== undefined && typeof stackingEnabled !== "boolean") {
+        return null;
+      }
       return {
         type: "ConfigureRoom",
-        payload: { maxPlayers },
+        payload: {
+          ...(maxPlayers !== undefined ? { maxPlayers } : {}),
+          ...(stackingEnabled !== undefined ? { stackingEnabled } : {}),
+        },
       };
     }
 

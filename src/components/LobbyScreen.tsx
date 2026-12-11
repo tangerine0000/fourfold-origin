@@ -42,6 +42,7 @@ export interface LobbyScreenProps {
   readonly initialRoomCode: string | null;
   readonly isConnecting: boolean;
   readonly roomError: string | null;
+  readonly stackingEnabled: boolean;
   readonly onClearRoomError: () => void;
   readonly onChangePlayerCount: (count: number) => void;
   readonly onChangePlayerName: (name: string) => void;
@@ -50,6 +51,7 @@ export interface LobbyScreenProps {
   readonly onToggleTheme: () => void;
   readonly onToggleMute: (nextMuted: boolean) => void;
   readonly onToggleHaptics: (nextEnabled: boolean) => void;
+  readonly onToggleStacking: (nextEnabled: boolean) => void;
   readonly onOpenGallery: () => void;
   readonly onOpenRules: () => void;
   readonly onCreateRoom: (maxPlayers: number) => void;
@@ -69,6 +71,7 @@ export function LobbyScreen({
   initialRoomCode,
   isConnecting,
   roomError,
+  stackingEnabled,
   onClearRoomError,
   onChangePlayerCount,
   onChangePlayerName,
@@ -77,6 +80,7 @@ export function LobbyScreen({
   onToggleTheme,
   onToggleMute,
   onToggleHaptics,
+  onToggleStacking,
   onOpenGallery,
   onOpenRules,
   onCreateRoom,
@@ -412,6 +416,15 @@ export function LobbyScreen({
               Bắt Đầu Ván Đấu (Offline)
             </Button>
           </div>
+
+          {activeTab !== "join" ? (
+            <Switch
+              checked={stackingEnabled}
+              onChange={onToggleStacking}
+              label="Luật cộng dồn (+2 / +4)"
+              hint="+2 đè +2, +4 đè +2/+4; +2 cùng hệ đè được +4"
+            />
+          ) : null}
 
           <Switch
             checked={!muted}

@@ -41,6 +41,7 @@ function isAsciiUpperOrDigit(code: number): boolean {
 export interface RoomConfig {
   readonly maxPlayers: number;
   readonly mode: GameMode;
+  readonly stackingEnabled: boolean;
 }
 
 export interface PublicSeatView {
@@ -57,10 +58,12 @@ export interface PublicSeatView {
 
 export interface PublicMatchView {
   readonly mode: GameMode;
+  readonly stackingEnabled: boolean;
   readonly phase: GamePhase;
   readonly currentPlayerIndex: number;
   readonly direction: TurnDirection;
   readonly drawPileCount: number;
+  readonly pendingDrawCount: number;
   readonly topDiscard: Card | null;
   readonly activeSuit: Suit;
   readonly pendingWild: PendingWildChoice | null;
@@ -128,7 +131,10 @@ export type ClientMessage =
     }
   | {
       readonly type: "ConfigureRoom";
-      readonly payload: { readonly maxPlayers: number };
+      readonly payload: {
+        readonly maxPlayers?: number;
+        readonly stackingEnabled?: boolean;
+      };
     }
   | { readonly type: "ToggleReady" }
   | { readonly type: "AddBot" }

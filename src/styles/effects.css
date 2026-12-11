@@ -53,6 +53,13 @@
     4px 4px 0 var(--table-deep);
 }
 
+.tl-draw-stack[data-stack-penalty="true"] {
+  box-shadow:
+    0 0 0 2.5px var(--son-bright),
+    0 0 20px color-mix(in srgb, var(--son) 70%, transparent),
+    4px 4px 0 var(--table-deep);
+}
+
 .tl-draw-vfx-ring {
   position: absolute;
   inset: -4px;
@@ -209,6 +216,10 @@
   .tl-draw-pointer > svg {
     animation: tl-pointer-bob 1.8s ease-in-out infinite;
   }
+
+  .tl-stack-badge {
+    animation: tl-stack-pulse 1.3s ease-in-out infinite;
+  }
 }
 
 @keyframes tl-turn-spin {
@@ -245,6 +256,20 @@
   }
   50% {
     transform: translateY(4px);
+  }
+}
+
+@keyframes tl-stack-pulse {
+  0%,
+  100% {
+    box-shadow:
+      var(--shadow-sm),
+      0 0 0 0 color-mix(in srgb, var(--son-bright) 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      var(--shadow-sm),
+      0 0 0 5px color-mix(in srgb, var(--son-bright) 0%, transparent);
   }
 }
 }
