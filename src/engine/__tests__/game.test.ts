@@ -43,6 +43,7 @@ function buildCustomState(overrides: Partial<GameState>): GameState {
     direction: 1,
     phase: "playing",
     pendingWild: null,
+    pendingDrawCount: 0,
     skippedPlayerId: null,
     vulnerableDoKiepPlayerId: null,
     winnerId: null,
@@ -134,9 +135,10 @@ describe("Rule Engine — Core Edge Cases", () => {
     expect(after2.skippedPlayerId).toBe("bot-1");
   });
 
-  it("handles Song Chưởng (+2) with discard-pile reshuffle when drawPile is low", () => {
+  it("handles Song Chưởng (+2) with discard-pile reshuffle when drawPile is low and stacking is off", () => {
     const draw2Card = makeCard("long-draw2-test", "long", "draw2");
     const state = buildCustomState({
+      stackingEnabled: false,
       drawPile: [makeCard("draw-only-1", "quy", 1)],
       discardPile: [
         makeCard("old-1", "phung", 2),
@@ -192,9 +194,10 @@ describe("Rule Engine — Core Edge Cases", () => {
     expect(resolved.currentPlayerIndex).toBe(1);
   });
 
-  it("handles Linh Bạo (wild4) suit change, +4 draw, and skipping target", () => {
+  it("handles Linh Bạo (wild4) suit change, +4 draw, and skipping target when stacking is off", () => {
     const wild4Card = makeCard("wild4-test", null, "wild4");
     const state = buildCustomState({
+      stackingEnabled: false,
       players: DEFAULT_PLAYERS.map((p, idx) => ({
         id: p.id,
         name: p.name,

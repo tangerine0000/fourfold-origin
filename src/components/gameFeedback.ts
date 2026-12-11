@@ -37,24 +37,43 @@ export function dispatchGameEvents(nextState: GameState, ctx: FeedbackContext): 
         showBanner("ĐẢO CỰC", 960);
         vfx?.trigger({ kind: "reverse", suit: evt.card.suit, origin: tableOrigin });
       } else if (evt.card.rank === "draw2") {
-        const draw2Evt = nextState.lastEvents.find(
-          (item) => item.type === "cards_drawn" && item.reason === "draw2"
-        );
-        const drawnCount = draw2Evt && draw2Evt.type === "cards_drawn" ? draw2Evt.count : 0;
-        playSound("alert");
-        showBanner("SONG CHƯỞNG +2", 1600);
-        vfx?.trigger({
-          kind: "draw2",
-          suit: evt.card.suit,
-          origin: discardOrigin,
-          target: getPlayerAnchor(evt.targetPlayerId),
-        });
-        if (evt.targetPlayerId && drawnCount > 0) {
-          pulseDelta(evt.targetPlayerId, drawnCount, 1700, 760);
-        }
-        if (evt.targetPlayerId === "human" && drawnCount > 0) {
-          triggerHaptic("draw2");
-          showToast(`Bạn bị Song Chưởng (+${drawnCount} lá)!`, "danger");
+        const stackEvt = nextState.lastEvents.find((item) => item.type === "draw_stacked");
+        if (stackEvt && stackEvt.type === "draw_stacked") {
+          playSound("alert");
+          showBanner(
+            stackEvt.total > 2 ? `CỘNG DỒN +${stackEvt.total}!` : "SONG CHƯỞNG +2",
+            1600
+          );
+          vfx?.trigger({
+            kind: "draw2",
+            suit: evt.card.suit,
+            origin: discardOrigin,
+            target: getPlayerAnchor(stackEvt.targetPlayerId),
+          });
+          if (stackEvt.targetPlayerId === "human") {
+            triggerHaptic("draw2");
+            showToast(`Chuỗi phạt +${stackEvt.total} lá — đè bài hoặc rút!`, "danger");
+          }
+        } else {
+          const draw2Evt = nextState.lastEvents.find(
+            (item) => item.type === "cards_drawn" && item.reason === "draw2"
+          );
+          const drawnCount = draw2Evt && draw2Evt.type === "cards_drawn" ? draw2Evt.count : 0;
+          playSound("alert");
+          showBanner("SONG CHƯỞNG +2", 1600);
+          vfx?.trigger({
+            kind: "draw2",
+            suit: evt.card.suit,
+            origin: discardOrigin,
+            target: getPlayerAnchor(evt.targetPlayerId),
+          });
+          if (evt.targetPlayerId && drawnCount > 0) {
+            pulseDelta(evt.targetPlayerId, drawnCount, 1700, 760);
+          }
+          if (evt.targetPlayerId === "human" && drawnCount > 0) {
+            triggerHaptic("draw2");
+            showToast(`Bạn bị Song Chưởng (+${drawnCount} lá)!`, "danger");
+          }
         }
       } else if (evt.card.rank === "wild4" && nextState.phase === "awaiting_suit") {
         playSound("action");
@@ -67,26 +86,61 @@ export function dispatchGameEvents(nextState: GameState, ctx: FeedbackContext): 
         vfx?.trigger({ kind: "wild", suit: evt.suit, origin: tableOrigin });
         showToast(`Hoán Khí: chuyển sang hệ ${SUIT_LABELS_VI[evt.suit]}`);
       } else {
-        const draw4Evt = nextState.lastEvents.find(
-          (item) => item.type === "cards_drawn" && item.reason === "wild4"
-        );
-        const targetId = draw4Evt && draw4Evt.type === "cards_drawn" ? draw4Evt.playerId : undefined;
-        const drawnCount = draw4Evt && draw4Evt.type === "cards_drawn" ? draw4Evt.count : 0;
-        playSound("urgent");
-        showBanner("LINH BẠO +4", 2200, true);
-        vfx?.trigger({
-          kind: "wild4",
-          suit: evt.suit,
-          origin: tableOrigin,
-          target: getPlayerAnchor(targetId),
-        });
-        if (targetId && drawnCount > 0) {
-          pulseDelta(targetId, drawnCount, 2000, 1320);
+        const stackEvt = nextState.lastEvents.find((item) => item.type === "draw_stacked");
+        if (stackEvt && stackEvt.type === "draw_stacked") {
+          playSound("urgent");
+          showBanner(
+            stackEvt.total > 4 ? `LINH BẠO +${stackEvt.total}!` : "LINH BẠO +4",
+            2200,
+            true
+          );
+          vfx?.trigger({
+            kind: "wild4",
+            suit: evt.suit,
+            origin: tableOrigin,
+            target: getPlayerAnchor(stackEvt.targetPlayerId),
+          });
+          if (stackEvt.targetPlayerId === "human") {
+            triggerHaptic("wild4");
+            showToast(
+              `Linh Bạo (+${stackEvt.total}) · Hệ ${SUIT_LABELS_VI[evt.suit]} — đè +4/+2 cùng hệ hoặc rút!`,
+              "danger"
+            );
+          }
+        } else {
+          const draw4Evt = nextState.lastEvents.find(
+            (item) => item.type === "cards_drawn" && item.reason === "wild4"
+          );
+          const targetId = draw4Evt && draw4Evt.type === "cards_drawn" ? draw4Evt.playerId : undefined;
+          const drawnCount = draw4Evt && draw4Evt.type === "cards_drawn" ? draw4Evt.count : 0;
+          playSound("urgent");
+          showBanner("LINH BẠO +4", 2200, true);
+          vfx?.trigger({
+            kind: "wild4",
+            suit: evt.suit,
+            origin: tableOrigin,
+            target: getPlayerAnchor(targetId),
+          });
+          if (targetId && drawnCount > 0) {
+            pulseDelta(targetId, drawnCount, 2000, 1320);
+          }
+          if (targetId === "human" && drawnCount > 0) {
+            triggerHaptic("wild4");
+            showToast(`Linh Bạo! Bạn rút ${drawnCount} lá · Hệ ${SUIT_LABELS_VI[evt.suit]}`, "danger");
+          }
         }
-        if (targetId === "human" && drawnCount > 0) {
-          triggerHaptic("wild4");
-          showToast(`Linh Bạo! Bạn rút ${drawnCount} lá · Hệ ${SUIT_LABELS_VI[evt.suit]}`, "danger");
-        }
+      }
+    } else if (evt.type === "cards_drawn" && evt.reason === "stack_penalty") {
+      const target = nextState.players.find((p) => p.id === evt.playerId);
+      playSound("alert");
+      if (evt.count > 0) {
+        pulseDelta(evt.playerId, evt.count, 1800, 0);
+      }
+      if (evt.playerId === "human") {
+        triggerHaptic(evt.count >= 4 ? "wild4" : "draw2");
+        showToast(`Bạn nhận phạt +${evt.count} lá · Qua lượt`, "danger");
+      } else {
+        showToast(`${target?.name ?? "Đối thủ"} nhận phạt +${evt.count} lá!`, "neutral");
       }
     } else if (evt.type === "cards_drawn" && evt.reason === "draw") {
       playSound("roll");

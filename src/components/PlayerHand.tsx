@@ -15,6 +15,7 @@ export interface PlayerHandProps {
   readonly showDoKiepButton: boolean;
   readonly needsDraw: boolean;
   readonly canPassTurn: boolean;
+  readonly pendingDrawCount: number;
   readonly catchableOpponent: PlayerState | null;
   readonly humanCalledDoKiep: boolean;
   readonly humanDelta?: DeltaPulse;
@@ -46,6 +47,7 @@ export function PlayerHand({
   showDoKiepButton,
   needsDraw,
   canPassTurn,
+  pendingDrawCount,
   catchableOpponent,
   humanCalledDoKiep,
   humanDelta,
@@ -205,8 +207,9 @@ export function PlayerHand({
     }
   }
 
+  const hasPendingPenalty = isHumanTurn && pendingDrawCount > 0;
   const showFloatingCta =
-    showDoKiepButton || needsDraw || canPassTurn || catchableOpponent !== null;
+    showDoKiepButton || needsDraw || canPassTurn || hasPendingPenalty || catchableOpponent !== null;
   const density: HandDensity =
     cards.length >= 13 ? "crowded" : cards.length >= 8 ? "compact" : "normal";
   const hasOverflow = scrollHints.canLeft || scrollHints.canRight;
@@ -249,7 +252,16 @@ export function PlayerHand({
                   Bắt Độ Kiếp · {catchableOpponent.name}
                 </Button>
               ) : null}
-              {needsDraw ? (
+              {hasPendingPenalty ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className={needsDraw ? "tl-dokiep-btn tl-dokiep-btn--ready" : "tl-dokiep-btn"}
+                  onClick={onDrawCard}
+                >
+                  Nhận phạt +{pendingDrawCount} lá
+                </Button>
+              ) : needsDraw ? (
                 <Button
                   variant="gold"
                   size="sm"
@@ -312,6 +324,12 @@ export function PlayerHand({
 
           {selectedCardId ? (
             <span className="tl-hand-hint truncate">Chạm lại / vuốt lên</span>
+          ) : hasPendingPenalty ? (
+            <span className="tl-hand-hint truncate">
+              {playableIds.size > 0
+                ? `Đè +2/+4 hoặc nhận +${pendingDrawCount}`
+                : `Chạm nhận phạt +${pendingDrawCount} lá`}
+            </span>
           ) : humanCalledDoKiep && cards.length <= 2 ? (
             <Badge variant="good">Đã Độ Kiếp!</Badge>
           ) : null}

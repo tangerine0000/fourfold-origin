@@ -29,6 +29,7 @@ export interface LobbyScreenProps {
   readonly themeId: ThemeId;
   readonly muted: boolean;
   readonly hapticsOn: boolean;
+  readonly stackingEnabled: boolean;
   readonly onChangePlayerCount: (count: number) => void;
   readonly onChangePlayerName: (name: string) => void;
   readonly onChangePlayerAvatar: (avatarId: string) => void;
@@ -36,6 +37,7 @@ export interface LobbyScreenProps {
   readonly onToggleTheme: () => void;
   readonly onToggleMute: (nextMuted: boolean) => void;
   readonly onToggleHaptics: (nextEnabled: boolean) => void;
+  readonly onToggleStacking: (nextEnabled: boolean) => void;
   readonly onOpenGallery: () => void;
   readonly onOpenRules: () => void;
   readonly onStartGame: () => void;
@@ -48,6 +50,7 @@ export function LobbyScreen({
   themeId,
   muted,
   hapticsOn,
+  stackingEnabled,
   onChangePlayerCount,
   onChangePlayerName,
   onChangePlayerAvatar,
@@ -55,6 +58,7 @@ export function LobbyScreen({
   onToggleTheme,
   onToggleMute,
   onToggleHaptics,
+  onToggleStacking,
   onOpenGallery,
   onOpenRules,
   onStartGame,
@@ -216,6 +220,13 @@ export function LobbyScreen({
               </div>
             ))}
           </div>
+
+          <Switch
+            checked={stackingEnabled}
+            onChange={onToggleStacking}
+            label="Luật cộng dồn (+2 / +4)"
+            hint="+2 đè +2, +4 đè +2/+4; +2 cùng hệ đè được +4"
+          />
 
           <Switch
             checked={!muted}

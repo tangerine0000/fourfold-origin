@@ -27,6 +27,7 @@ import { LobbyScreen } from "./LobbyScreen";
 import { PlayTable } from "./PlayTable";
 import { PlayerHand } from "./PlayerHand";
 import { loadStoredProfile, saveStoredProfile } from "./profilePrefs";
+import { loadStoredStacking, saveStoredStacking } from "./rulePrefs";
 import { applyAndSaveTheme, loadStoredTheme } from "./themePrefs";
 import { TopBar } from "./TopBar";
 import { useTableFeedback } from "./useTableFeedback";
@@ -34,22 +35,35 @@ import { WildSuitPicker } from "./WildSuitPicker";
 
 type ScreenView = "lobby" | "playing";
 
-function createMatchState(count: number, name: string, avatarId: string): GameState {
+function createMatchState(
+  count: number,
+  name: string,
+  avatarId: string,
+  stackingEnabled: boolean
+): GameState {
   const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
   return createGame({
     seed,
+    stackingEnabled,
     players: createPlayersForCount(count, { name, avatarId }),
   });
 }
 
 export function GameTable() {
   const initialProfile = useMemo(() => loadStoredProfile(), []);
+  const initialStacking = useMemo(() => loadStoredStacking(), []);
   const [screen, setScreen] = useState<ScreenView>("lobby");
   const [playerCount, setPlayerCount] = useState<number>(DEFAULT_PLAYER_COUNT);
   const [playerName, setPlayerName] = useState<string>(initialProfile.name);
   const [playerAvatarId, setPlayerAvatarId] = useState<string>(initialProfile.avatarId);
+  const [stackingEnabled, setStackingEnabled] = useState<boolean>(initialStacking);
   const [gameState, setGameState] = useState<GameState>(() =>
-    createMatchState(DEFAULT_PLAYER_COUNT, initialProfile.name, initialProfile.avatarId)
+    createMatchState(
+      DEFAULT_PLAYER_COUNT,
+      initialProfile.name,
+      initialProfile.avatarId,
+      initialStacking
+    )
   );
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [themeId, setThemeId] = useState<ThemeId>(() => loadStoredTheme());
@@ -152,7 +166,16 @@ export function GameTable() {
     const hasDraw2Event = gameState.lastEvents.some(
       (evt) => evt.type === "card_played" && evt.card.rank === "draw2"
     );
-    const baseDelayMs = hasWild4Event ? 2600 : hasDraw2Event ? 1900 : 640;
+    const hasStackPenaltyEvent = gameState.lastEvents.some(
+      (evt) => evt.type === "cards_drawn" && evt.reason === "stack_penalty"
+    );
+    const baseDelayMs = hasWild4Event
+      ? 2600
+      : hasDraw2Event
+        ? 1900
+        : hasStackPenaltyEvent
+          ? 1100
+          : 640;
     const delayMs =
       gameState.vulnerableDoKiepPlayerId !== null ? Math.max(2400, baseDelayMs) : baseDelayMs;
     const timerId = window.setTimeout(() => {
@@ -186,13 +209,14 @@ export function GameTable() {
     resetFeedback();
     prevNeedsDrawRef.current = false;
     saveStoredProfile({ name: playerName, avatarId: playerAvatarId });
+    saveStoredStacking(stackingEnabled);
     setSelectedCardId(null);
     setSettingsOpen(false);
     setRulesOpen(false);
     setGalleryOpen(false);
     setAvatarPickerOpen(false);
     setPlayerCount(nextCount);
-    setGameState(createMatchState(nextCount, playerName, playerAvatarId));
+    setGameState(createMatchState(nextCount, playerName, playerAvatarId, stackingEnabled));
     setScreen("playing");
     playSound("confirm");
     triggerHaptic("tap");
@@ -218,6 +242,13 @@ export function GameTable() {
   function handleChangePlayerAvatar(nextAvatarId: string) {
     setPlayerAvatarId(nextAvatarId);
     saveStoredProfile({ name: playerName, avatarId: nextAvatarId });
+    playSound("step");
+    triggerHaptic("tap");
+  }
+
+  function handleToggleStacking(nextEnabled: boolean) {
+    saveStoredStacking(nextEnabled);
+    setStackingEnabled(nextEnabled);
     playSound("step");
     triggerHaptic("tap");
   }
@@ -311,6 +342,7 @@ export function GameTable() {
           themeId={themeId}
           muted={muted}
           hapticsOn={hapticsOn}
+          stackingEnabled={stackingEnabled}
           onChangePlayerCount={setPlayerCount}
           onChangePlayerName={handleChangePlayerName}
           onChangePlayerAvatar={handleChangePlayerAvatar}
@@ -318,6 +350,7 @@ export function GameTable() {
           onToggleTheme={handleToggleTheme}
           onToggleMute={handleToggleMute}
           onToggleHaptics={handleToggleHaptics}
+          onToggleStacking={handleToggleStacking}
           onOpenGallery={() => setGalleryOpen(true)}
           onOpenRules={() => setRulesOpen(true)}
           onStartGame={() => startMatch(playerCount)}
@@ -341,6 +374,7 @@ export function GameTable() {
             activeSuit={gameState.activeSuit}
             direction={gameState.direction}
             drawPileCount={gameState.drawPile.length}
+            pendingDrawCount={gameState.pendingDrawCount}
             topDiscard={topDiscard}
             canHumanDraw={canHumanDraw}
             needsHumanDraw={needsHumanDraw}
@@ -363,6 +397,7 @@ export function GameTable() {
             showDoKiepButton={showDoKiepButton}
             needsDraw={needsHumanDraw}
             canPassTurn={canHumanPass}
+            pendingDrawCount={gameState.pendingDrawCount}
             catchableOpponent={catchableOpponent}
             humanCalledDoKiep={Boolean(humanPlayer?.calledDoKiep)}
             humanDelta={hitDeltas.human}
@@ -378,6 +413,8 @@ export function GameTable() {
           <WildSuitPicker
             open={gameState.phase === "awaiting_suit" && gameState.pendingWild?.playerId === "human"}
             isWild4={gameState.pendingWild?.card.rank === "wild4"}
+            pendingDrawCount={gameState.pendingDrawCount}
+            stackingEnabled={gameState.stackingEnabled}
             onPickSuit={handlePickWildSuit}
           />
 
@@ -393,6 +430,7 @@ export function GameTable() {
           <SettingsModal
             open={settingsOpen}
             playerCount={playerCount}
+            stackingEnabled={gameState.stackingEnabled}
             themeId={themeId}
             muted={muted}
             hapticsOn={hapticsOn}

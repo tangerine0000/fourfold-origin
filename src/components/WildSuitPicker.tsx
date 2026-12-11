@@ -5,10 +5,20 @@ import { SuitIcon } from "./CardIcons";
 export interface WildSuitPickerProps {
   readonly open: boolean;
   readonly isWild4: boolean;
+  readonly pendingDrawCount?: number;
+  readonly stackingEnabled?: boolean;
   readonly onPickSuit: (suit: Suit) => void;
 }
 
-export function WildSuitPicker({ open, isWild4, onPickSuit }: WildSuitPickerProps) {
+export function WildSuitPicker({
+  open,
+  isWild4,
+  pendingDrawCount = 0,
+  stackingEnabled = false,
+  onPickSuit,
+}: WildSuitPickerProps) {
+  const stackedTotal = isWild4 && stackingEnabled && pendingDrawCount > 0 ? pendingDrawCount + 4 : null;
+
   return (
     <Modal
       open={open}
@@ -19,7 +29,7 @@ export function WildSuitPicker({ open, isWild4, onPickSuit }: WildSuitPickerProp
     >
       <Sheet size="sm">
         <SheetHead tone="dark">
-          <h2>{isWild4 ? "Linh Bạo (+4)" : "Hoán Khí"}</h2>
+          <h2>{stackedTotal !== null ? `Linh Bạo (+4 · Tổng +${stackedTotal})` : isWild4 ? "Linh Bạo (+4)" : "Hoán Khí"}</h2>
           <p className="tl-sub-text pt-1">Chọn linh khí tiếp theo cho bàn đấu</p>
         </SheetHead>
 

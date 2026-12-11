@@ -1,12 +1,10 @@
 import { SUITS, createClassicDeck, shuffleWithSeed } from "./deck";
+import { DEFAULT_PLAYERS } from "./roster";
 import {
   applyDrawToPlayer,
-  callDoKiep,
-  canCallDoKiep,
   canPassTurn,
   canPlayCard,
   getNextPlayerIndex,
-  getPlayableCards,
   penalizeMissedDoKiep,
 } from "./rules";
 import type {
@@ -21,6 +19,7 @@ import type {
   TurnDirection,
 } from "./types";
 
+export * from "./roster";
 export {
   callDoKiep,
   canCallDoKiep,
@@ -29,73 +28,12 @@ export {
   getNextPlayerIndex,
   getPlayableCards,
   penalizeMissedDoKiep,
-};
-
-export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 6;
-export const DEFAULT_PLAYER_COUNT = 4;
-
-export const PLAYER_ROSTER: readonly PlayerConfig[] = [
-  { id: "human", name: "Bạn", isBot: false, avatarId: "dragon" },
-  { id: "bot-phung", name: "Hỏa Phụng", isBot: true, avatarId: "rooster" },
-  { id: "bot-lan", name: "Ngọc Lân", isBot: true, avatarId: "tiger" },
-  { id: "bot-quy", name: "Huyền Quy", isBot: true, avatarId: "turtle" },
-  { id: "bot-tho", name: "Ngọc Thố", isBot: true, avatarId: "rabbit" },
-  { id: "bot-ly", name: "Kim Lý", isBot: true, avatarId: "koi" },
-];
-
-export const DEFAULT_PLAYERS: readonly PlayerConfig[] = PLAYER_ROSTER.slice(
-  0,
-  DEFAULT_PLAYER_COUNT
-);
-
-export interface HumanProfileOptions {
-  readonly name?: string;
-  readonly avatarId?: string;
-}
-
-const FALLBACK_BOT_AVATARS: readonly string[] = [
-  "dragon",
-  "buffalo",
-  "cat",
-  "frog",
-  "shiba",
-  "duck",
-];
-
-export function createPlayersForCount(
-  count: number,
-  humanProfile?: HumanProfileOptions
-): readonly PlayerConfig[] {
-  const clamped = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.round(count)));
-  const sliced = PLAYER_ROSTER.slice(0, clamped);
-  const humanDefault = sliced[0];
-  if (!humanDefault) return sliced;
-
-  const trimmedName = humanProfile?.name?.trim().slice(0, 18);
-  const humanName = trimmedName && trimmedName.length > 0 ? trimmedName : humanDefault.name;
-  const trimmedAvatar = humanProfile?.avatarId?.trim();
-  const humanAvatar =
-    trimmedAvatar && trimmedAvatar.length > 0 ? trimmedAvatar : humanDefault.avatarId;
-
-  const usedAvatars = new Set<string>([humanAvatar]);
-  return sliced.map((seat, idx) => {
-    if (idx === 0) {
-      return { ...seat, name: humanName, avatarId: humanAvatar };
-    }
-    let nextAvatar = seat.avatarId;
-    if (usedAvatars.has(nextAvatar)) {
-      const replacement = FALLBACK_BOT_AVATARS.find((id) => !usedAvatars.has(id));
-      if (replacement) nextAvatar = replacement;
-    }
-    usedAvatars.add(nextAvatar);
-    return nextAvatar === seat.avatarId ? seat : { ...seat, avatarId: nextAvatar };
-  });
-}
+} from "./rules";
 
 export interface CreateGameOptions {
   readonly seed?: number;
   readonly mode?: GameMode;
+  readonly stackingEnabled?: boolean;
   readonly players?: readonly PlayerConfig[];
   readonly hooks?: RuleModeHooks;
 }
@@ -108,6 +46,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   }
 
   const mode = options.hooks?.mode ?? options.mode ?? "classic";
+  const stackingEnabled = options.stackingEnabled ?? true;
   const shuffled = shuffleWithSeed(createClassicDeck(), seed);
   let cursor = 0;
 
@@ -140,6 +79,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
 
   const initialState: GameState = {
     mode,
+    stackingEnabled,
     phase: "playing",
     players,
     currentPlayerIndex: 0,
@@ -149,6 +89,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     activeSuit,
     pendingWild: null,
     pendingDrawnCardId: null,
+    pendingDrawCount: 0,
     skippedPlayerId: null,
     vulnerableDoKiepPlayerId: null,
     turnNumber: 1,
@@ -160,6 +101,77 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   return options.hooks?.onTurnStart ? options.hooks.onTurnStart(initialState) : initialState;
 }
 
+function finalizePlayedTurn(
+  state: GameState,
+  playerId: string,
+  card: Card,
+  hooks?: RuleModeHooks
+): GameState {
+  const afterCard = hooks?.onCardPlayed ? hooks.onCardPlayed(state, playerId, card) : state;
+  return hooks?.onTurnStart ? hooks.onTurnStart(afterCard) : afterCard;
+}
+
+function resolveDrawAttack(
+  state: GameState,
+  playerId: string,
+  card: Card,
+  suit: Suit,
+  amount: 2 | 4,
+  reason: "draw2" | "wild4",
+  leadEvents: readonly GameEvent[],
+  hooks?: RuleModeHooks
+): GameState {
+  const playerCount = state.players.length;
+  const targetIdx = getNextPlayerIndex(state.currentPlayerIndex, state.direction, playerCount, 1);
+  const target = state.players[targetIdx];
+  if (!target) return state;
+
+  if (state.stackingEnabled) {
+    const nextPendingDraw = state.pendingDrawCount + amount;
+    const nextState: GameState = {
+      ...state,
+      phase: "playing",
+      activeSuit: suit,
+      pendingWild: null,
+      pendingDrawnCardId: null,
+      pendingDrawCount: nextPendingDraw,
+      skippedPlayerId: null,
+      currentPlayerIndex: targetIdx,
+      turnNumber: state.turnNumber + 1,
+      lastEvents: [
+        ...leadEvents,
+        {
+          type: "draw_stacked",
+          playerId,
+          added: amount,
+          total: nextPendingDraw,
+          targetPlayerId: target.id,
+        },
+      ],
+    };
+    return finalizePlayedTurn(nextState, playerId, card, hooks);
+  }
+
+  const { state: afterDraw, events: drawEvents } = applyDrawToPlayer(state, target.id, amount, reason);
+  const nextIdx = getNextPlayerIndex(state.currentPlayerIndex, state.direction, playerCount, 2);
+  const nextState: GameState = {
+    ...afterDraw,
+    phase: "playing",
+    activeSuit: suit,
+    pendingWild: null,
+    pendingDrawnCardId: null,
+    skippedPlayerId: target.id,
+    currentPlayerIndex: nextIdx,
+    turnNumber: state.turnNumber + 1,
+    lastEvents: [
+      ...leadEvents,
+      ...drawEvents,
+      { type: "turn_skipped", sourcePlayerId: playerId, targetPlayerId: target.id },
+    ],
+  };
+  return finalizePlayedTurn(nextState, playerId, card, hooks);
+}
+
 function resolveWildSelection(
   state: GameState,
   playerId: string,
@@ -168,7 +180,6 @@ function resolveWildSelection(
   prefixEvents: readonly GameEvent[],
   hooks?: RuleModeHooks
 ): GameState {
-  const playerCount = state.players.length;
   const via = card.rank === "wild4" ? "wild4" : "wild";
   const baseEvents: GameEvent[] = [
     ...prefixEvents,
@@ -176,8 +187,13 @@ function resolveWildSelection(
   ];
 
   if (via === "wild") {
-    const nextIdx = getNextPlayerIndex(state.currentPlayerIndex, state.direction, playerCount, 1);
-    let nextState: GameState = {
+    const nextIdx = getNextPlayerIndex(
+      state.currentPlayerIndex,
+      state.direction,
+      state.players.length,
+      1
+    );
+    const nextState: GameState = {
       ...state,
       phase: "playing",
       activeSuit: suit,
@@ -188,43 +204,10 @@ function resolveWildSelection(
       turnNumber: state.turnNumber + 1,
       lastEvents: baseEvents,
     };
-    if (hooks?.onCardPlayed) {
-      nextState = hooks.onCardPlayed(nextState, playerId, card);
-    }
-    return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+    return finalizePlayedTurn(nextState, playerId, card, hooks);
   }
 
-  const targetIdx = getNextPlayerIndex(state.currentPlayerIndex, state.direction, playerCount, 1);
-  const target = state.players[targetIdx];
-  if (!target) return state;
-
-  const { state: afterDraw, events: drawEvents } = applyDrawToPlayer(
-    state,
-    target.id,
-    4,
-    "wild4"
-  );
-  const nextIdx = getNextPlayerIndex(state.currentPlayerIndex, state.direction, playerCount, 2);
-  let nextState: GameState = {
-    ...afterDraw,
-    phase: "playing",
-    activeSuit: suit,
-    pendingWild: null,
-    pendingDrawnCardId: null,
-    skippedPlayerId: target.id,
-    currentPlayerIndex: nextIdx,
-    turnNumber: state.turnNumber + 1,
-    lastEvents: [
-      ...baseEvents,
-      ...drawEvents,
-      { type: "turn_skipped", sourcePlayerId: playerId, targetPlayerId: target.id },
-    ],
-  };
-
-  if (hooks?.onCardPlayed) {
-    nextState = hooks.onCardPlayed(nextState, playerId, card);
-  }
-  return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+  return resolveDrawAttack(state, playerId, card, suit, 4, "wild4", baseEvents, hooks);
 }
 
 export function playCard(
@@ -270,6 +253,7 @@ export function playCard(
       winnerId: playerId,
       activeSuit: card.suit ?? chosenSuit ?? state.activeSuit,
       pendingWild: null,
+      pendingDrawCount: 0,
       vulnerableDoKiepPlayerId: null,
       lastEvents: [
         { type: "card_played", playerId, card },
@@ -306,7 +290,7 @@ export function playCard(
     const targetIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 1);
     const target = state.players[targetIdx];
     const nextIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 2);
-    let nextState: GameState = {
+    const nextState: GameState = {
       ...baseState,
       activeSuit: cardSuit,
       skippedPlayerId: target?.id ?? null,
@@ -319,8 +303,7 @@ export function playCard(
           : []),
       ],
     };
-    if (hooks?.onCardPlayed) nextState = hooks.onCardPlayed(nextState, playerId, card);
-    return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+    return finalizePlayedTurn(nextState, playerId, card, hooks);
   }
 
   if (card.rank === "reverse") {
@@ -332,7 +315,7 @@ export function playCard(
         : undefined;
     const nextIdx = getNextPlayerIndex(currentIdx, nextDir, playerCount, steps);
 
-    let nextState: GameState = {
+    const nextState: GameState = {
       ...baseState,
       activeSuit: cardSuit,
       direction: nextDir,
@@ -347,8 +330,7 @@ export function playCard(
           : []),
       ],
     };
-    if (hooks?.onCardPlayed) nextState = hooks.onCardPlayed(nextState, playerId, card);
-    return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+    return finalizePlayedTurn(nextState, playerId, card, hooks);
   }
 
   if (card.rank === "draw2") {
@@ -356,39 +338,27 @@ export function playCard(
     const target = state.players[targetIdx];
     if (!target) return state;
 
-    const { state: afterDraw, events: drawEvents } = applyDrawToPlayer(
+    return resolveDrawAttack(
       baseState,
-      target.id,
+      playerId,
+      card,
+      cardSuit,
       2,
-      "draw2"
+      "draw2",
+      [{ type: "card_played", playerId, card, targetPlayerId: target.id }],
+      hooks
     );
-    const nextIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 2);
-    let nextState: GameState = {
-      ...afterDraw,
-      activeSuit: cardSuit,
-      skippedPlayerId: target.id,
-      currentPlayerIndex: nextIdx,
-      turnNumber: state.turnNumber + 1,
-      lastEvents: [
-        { type: "card_played", playerId, card, targetPlayerId: target.id },
-        ...drawEvents,
-        { type: "turn_skipped", sourcePlayerId: playerId, targetPlayerId: target.id },
-      ],
-    };
-    if (hooks?.onCardPlayed) nextState = hooks.onCardPlayed(nextState, playerId, card);
-    return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
   }
 
   const nextIdx = getNextPlayerIndex(currentIdx, state.direction, playerCount, 1);
-  let nextState: GameState = {
+  const nextState: GameState = {
     ...baseState,
     activeSuit: cardSuit,
     currentPlayerIndex: nextIdx,
     turnNumber: state.turnNumber + 1,
     lastEvents: [{ type: "card_played", playerId, card }],
   };
-  if (hooks?.onCardPlayed) nextState = hooks.onCardPlayed(nextState, playerId, card);
-  return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+  return finalizePlayedTurn(nextState, playerId, card, hooks);
 }
 
 export function chooseWildSuit(
@@ -428,6 +398,31 @@ export function drawCard(
     state.vulnerableDoKiepPlayerId && state.vulnerableDoKiepPlayerId !== playerId
       ? { ...state, vulnerableDoKiepPlayerId: null }
       : state;
+
+  if (working.pendingDrawCount > 0) {
+    const { state: afterPenalty, events: penaltyEvents } = applyDrawToPlayer(
+      working,
+      playerId,
+      working.pendingDrawCount,
+      "stack_penalty"
+    );
+    const nextIdx = getNextPlayerIndex(
+      working.currentPlayerIndex,
+      working.direction,
+      working.players.length,
+      1
+    );
+    const nextState: GameState = {
+      ...afterPenalty,
+      pendingDrawCount: 0,
+      pendingDrawnCardId: null,
+      skippedPlayerId: null,
+      currentPlayerIndex: nextIdx,
+      turnNumber: working.turnNumber + 1,
+      lastEvents: penaltyEvents,
+    };
+    return hooks?.onTurnStart ? hooks.onTurnStart(nextState) : nextState;
+  }
 
   const { state: afterDraw, events: drawEvents } = applyDrawToPlayer(
     working,

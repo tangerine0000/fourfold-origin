@@ -31,12 +31,14 @@ describe("Bot AI & Headless Simulation", () => {
     expect(action).toEqual({ type: "penalize_do_kiep", targetPlayerId: "human" });
   });
 
-  it("completes 30 seeded 4-bot matches deterministically while conserving all 108 cards", () => {
-    for (let seed = 1; seed <= 30; seed += 1) {
-      const result = simulateGame(seed * 97);
-      expect(result.totalCards).toBe(108);
-      expect(result.winnerId).not.toBeNull();
-      expect(result.turns).toBeGreaterThan(0);
+  it("completes 30 seeded 4-bot matches deterministically for both stackingEnabled true and false", () => {
+    for (const stackingEnabled of [true, false] as const) {
+      for (let seed = 1; seed <= 30; seed += 1) {
+        const result = simulateGame(seed * 97, 400, 4, stackingEnabled);
+        expect(result.totalCards).toBe(108);
+        expect(result.winnerId).not.toBeNull();
+        expect(result.turns).toBeGreaterThan(0);
+      }
     }
 
     const runA = simulateGame(2026);
@@ -46,7 +48,7 @@ describe("Bot AI & Headless Simulation", () => {
 
   it("supports 2 through 6 players cleanly while conserving all 108 cards", () => {
     for (const count of [2, 3, 4, 5, 6] as const) {
-      const result = simulateGame(500 + count, 500, count);
+      const result = simulateGame(500 + count, 500, count, true);
       expect(result.totalCards).toBe(108);
       expect(result.winnerId).not.toBeNull();
     }

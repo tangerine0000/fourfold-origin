@@ -20,6 +20,7 @@ export interface PlayTableProps {
   readonly activeSuit: Suit;
   readonly direction: TurnDirection;
   readonly drawPileCount: number;
+  readonly pendingDrawCount: number;
   readonly topDiscard: CardModel | undefined;
   readonly canHumanDraw: boolean;
   readonly needsHumanDraw: boolean;
@@ -40,6 +41,7 @@ export function PlayTable({
   activeSuit,
   direction,
   drawPileCount,
+  pendingDrawCount,
   topDiscard,
   canHumanDraw,
   needsHumanDraw,
@@ -52,6 +54,7 @@ export function PlayTable({
   tableCenterRef,
 }: PlayTableProps) {
   const slots = getOpponentSlots(opponents.length);
+  const isStackPenaltyTurn = pendingDrawCount > 0 && canHumanDraw;
 
   return (
     <section className="tl-playfield" aria-label="Bàn đấu Tứ Linh">
@@ -90,13 +93,32 @@ export function PlayTable({
       })}
 
       <div ref={tableCenterRef} className="tl-center-hub" data-suit={activeSuit}>
-        <div
-          className="tl-suit-emblem"
-          data-suit={activeSuit}
-          role="img"
-          aria-label={`Hệ ${SUIT_LABELS_VI[activeSuit]}`}
-        >
-          <SuitIcon suit={activeSuit} className="w-6 h-6" />
+        <div className="tl-hub-top">
+          <div
+            className="tl-suit-emblem"
+            data-suit={activeSuit}
+            role="img"
+            aria-label={`Hệ ${SUIT_LABELS_VI[activeSuit]}`}
+          >
+            <SuitIcon suit={activeSuit} className="w-6 h-6" />
+          </div>
+
+          <AnimatePresence>
+            {pendingDrawCount > 0 ? (
+              <motion.div
+                key={`stack-${pendingDrawCount}`}
+                role="status"
+                aria-live="polite"
+                className="tl-stack-badge num"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ duration: 0.2 }}
+              >
+                Cộng dồn +{pendingDrawCount}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
 
         <div className="tl-piles-arena">
@@ -133,7 +155,12 @@ export function PlayTable({
               type="button"
               className="tl-draw-stack"
               data-needs-draw={needsHumanDraw ? "true" : "false"}
-              aria-label={`Nọc bài (còn ${drawPileCount} lá)`}
+              data-stack-penalty={isStackPenaltyTurn ? "true" : "false"}
+              aria-label={
+                isStackPenaltyTurn
+                  ? `Nhận phạt +${pendingDrawCount} lá (nọc còn ${drawPileCount} lá)`
+                  : `Nọc bài (còn ${drawPileCount} lá)`
+              }
               disabled={!canHumanDraw}
               onClick={onDrawCard}
             >
