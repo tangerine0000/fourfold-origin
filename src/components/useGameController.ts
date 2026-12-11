@@ -86,7 +86,7 @@ export function useGameController() {
     if (view.stateRev > lastDispatchedRevRef.current) {
       const prevRev = lastDispatchedRevRef.current;
       lastDispatchedRevRef.current = view.stateRev;
-      if (prevRev > 0) {
+      if (prevRev > 0 && view.match.lastEvents.length > 0) {
         dispatchEvents(
           {
             players: view.seats,
@@ -100,14 +100,23 @@ export function useGameController() {
     }
   }, [dispatchEvents, roomSession.playerId, roomSession.view]);
 
+  const matchPhase = roomSession.view?.match?.phase;
+  const hasTurnTimer = roomSession.view?.turnSecondsLeft !== null;
+  const matchStateRev = roomSession.view?.stateRev ?? 0;
+
   useEffect(() => {
-    if (!isOnlineMatch || roomSession.view?.match?.phase !== "playing") return;
-    if (liveTurnSeconds === null || liveTurnSeconds <= 0) return;
+    if (
+      !isOnlineMatch ||
+      (matchPhase !== "playing" && matchPhase !== "awaiting_suit") ||
+      !hasTurnTimer
+    ) {
+      return;
+    }
     const timer = window.setInterval(() => {
       setLiveTurnSeconds((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [isOnlineMatch, liveTurnSeconds, roomSession.view?.match?.phase]);
+  }, [hasTurnTimer, isOnlineMatch, matchPhase, matchStateRev]);
 
   useEffect(() => {
     if (

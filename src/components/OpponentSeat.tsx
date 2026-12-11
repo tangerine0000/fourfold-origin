@@ -43,8 +43,8 @@ export function OpponentSeat({
   registerSeatRef,
 }: OpponentSeatProps) {
   const cardCount = player.handCount;
-  const visibleCount = Math.min(10, cardCount);
-  const overflowCount = Math.max(0, cardCount - visibleCount);
+  const visibleCount = Math.min(8, cardCount);
+  const hasMoreCards = cardCount > visibleCount;
   const isOffline = !player.isBot && !player.isConnected;
 
   return (
@@ -99,7 +99,15 @@ export function OpponentSeat({
                 </div>
               ) : null}
             </div>
-            <span className="tl-opponent-name">{player.name}</span>
+            <div className="tl-seat-name-row">
+              <span className="tl-opponent-name">{player.name}</span>
+              <Badge
+                variant={cardCount <= 1 ? "danger" : "on-dark"}
+                className="num tl-opp-count-badge"
+              >
+                {cardCount}
+              </Badge>
+            </div>
           </div>
         </div>
 
@@ -107,9 +115,7 @@ export function OpponentSeat({
           {Array.from({ length: visibleCount }).map((_, idx) => (
             <span key={idx} className="tl-opp-card" />
           ))}
-          {overflowCount > 0 ? (
-            <span className="tl-opp-overflow num">+{overflowCount}</span>
-          ) : null}
+          {hasMoreCards ? <span className="tl-opp-more">…</span> : null}
         </div>
 
         {isOffline ? (

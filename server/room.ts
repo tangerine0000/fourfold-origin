@@ -51,13 +51,12 @@ export type ConnectResult =
 export interface RoomActorOptions {
   readonly roomId: string;
   readonly clock: Clock;
-  readonly devEnv: boolean;
+  readonly devEnv?: boolean;
   readonly onEmptyExpire: (roomId: string, actor: RoomActor) => void;
 }
 
 export class RoomActor {
   readonly roomId: string;
-  private readonly devEnv: boolean;
   private readonly onEmptyExpire: (roomId: string, actor: RoomActor) => void;
   private readonly timers: RoomTimerManager;
 
@@ -78,14 +77,13 @@ export class RoomActor {
 
   constructor(options: RoomActorOptions) {
     this.roomId = options.roomId;
-    this.devEnv = options.devEnv;
     this.onEmptyExpire = options.onEmptyExpire;
     this.timers = new RoomTimerManager(options.clock);
     this.scheduleEmptyExpiry();
   }
 
   minPlayersAllowed(): number {
-    return this.devEnv ? 1 : MIN_PLAYERS;
+    return MIN_PLAYERS;
   }
 
   getSummary(): RoomSummary {
@@ -251,7 +249,7 @@ export class RoomActor {
         this.gameState = res.nextState;
         this.botStreak = 0;
         this.scheduleNextStep();
-        this.broadcastViews();
+        this.broadcastViews(true);
       }
     }
   }
@@ -281,6 +279,7 @@ export class RoomActor {
     this.timers.clearEmpty();
     seat.isConnected = true;
     seat.autoBot = false;
+    this.botStreak = 0;
     if (!this.waiting.hostId) this.waiting.hostId = existingId;
 
     if (this.gameState === null) {
@@ -331,6 +330,25 @@ export class RoomActor {
     const check = validateCanStartMatch(this.waiting, this.minPlayersAllowed(), skipReadyCheck);
     if (!check.ok) return this.reject(requesterId, check.code, check.message);
 
+    const removedIds: string[] = [];
+    this.waiting.seats = this.waiting.seats.filter((seat) => {
+      if (!seat.isBot && !seat.isConnected) {
+        removedIds.push(seat.id);
+        return false;
+      }
+      return true;
+    });
+    for (const id of removedIds) {
+      this.timers.clearGrace(id);
+      this.deleteSessionForPlayer(id);
+    }
+    if (
+      !this.waiting.hostId ||
+      !this.waiting.seats.some((s) => s.id === this.waiting.hostId && !s.isBot)
+    ) {
+      this.waiting.hostId = findNextConnectedHumanId(this.waiting.seats);
+    }
+
     this.gameState = createGame({
       seed: randomInt(1, 0xffffffff),
       mode: this.waiting.config.mode,
@@ -340,11 +358,8 @@ export class RoomActor {
     this.botStreak = 0;
     this.waiting.readyPlayers.clear();
 
-    for (const seat of this.waiting.seats) {
-      if (!seat.isBot && !seat.isConnected) this.startGraceTimer(seat.id);
-    }
     this.scheduleNextStep();
-    this.broadcastViews();
+    this.broadcastViews(true);
   }
 
   private scheduleNextStep(): void {
@@ -366,7 +381,7 @@ export class RoomActor {
           this.gameState = nextState;
           this.botStreak += 1;
           this.scheduleNextStep();
-          this.broadcastViews();
+          this.broadcastViews(true);
         }
       });
       return;
@@ -379,7 +394,7 @@ export class RoomActor {
         this.gameState = nextState;
         this.botStreak = 0;
         this.scheduleNextStep();
-        this.broadcastViews();
+        this.broadcastViews(true);
       }
     });
   }
@@ -422,7 +437,7 @@ export class RoomActor {
     }
   }
 
-  private broadcastViews(): void {
+  private broadcastViews(includeMatchEvents = false): void {
     this.stateRev += 1;
     const turnSecondsLeft = this.timers.getTurnSecondsLeft();
     for (const [playerId, client] of this.clients.entries()) {
@@ -436,6 +451,7 @@ export class RoomActor {
         gameState: this.gameState,
         recipientId: playerId,
         turnSecondsLeft,
+        includeLastEvents: includeMatchEvents,
       });
       this.sendToSink(client.sink, { type: "SyncView", payload: { view } });
     }

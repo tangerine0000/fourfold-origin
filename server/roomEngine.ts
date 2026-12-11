@@ -132,6 +132,7 @@ export function buildPublicRoomView(params: {
   readonly gameState: GameState | null;
   readonly recipientId: string;
   readonly turnSecondsLeft: number | null;
+  readonly includeLastEvents?: boolean;
 }): PublicRoomView {
   return {
     roomId: params.roomId,
@@ -141,7 +142,11 @@ export function buildPublicRoomView(params: {
     config: params.config,
     seats: buildPublicSeats(params.seats, params.readyPlayers, params.gameState),
     match: params.gameState
-      ? projectMatchForPlayer(params.gameState, params.recipientId)
+      ? projectMatchForPlayer(
+          params.gameState,
+          params.recipientId,
+          params.includeLastEvents ?? true
+        )
       : null,
     turnSecondsLeft: params.turnSecondsLeft,
   };

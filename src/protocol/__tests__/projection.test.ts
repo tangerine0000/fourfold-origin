@@ -73,6 +73,9 @@ describe("Protocol — Room Code, Readiness & Fog-of-War", () => {
     expect(p0View.pendingDrawnCardId).toBe("test-drawn-card");
     expect(p1View.pendingDrawnCardId).toBeNull();
     expect(p1View.playableCardIds).toEqual([]);
+
+    const silentView = projectMatchForPlayer(state, players[0]!.id, false);
+    expect(silentView.lastEvents).toEqual([]);
   });
 
   it("parses valid ClientMessages and rejects malformed payloads", () => {

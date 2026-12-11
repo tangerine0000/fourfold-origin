@@ -15,9 +15,9 @@ Implements authoritative multiplayer rooms for `Tứ Linh Quy Nguyên` on top of
 - **Authoritative Server (`server/`):**
   - `clock.ts`: `Clock` seam (`RealClock` for production, `ManualClock` for deterministic tests)
   - `registry.ts`: `LobbyRegistry` (`6`-character invite codes, `MAX_ACTIVE_ROOMS` cap, `.env` loader)
-  - `room.ts`, `roomWaiting.ts`, `roomEngine.ts`, `roomSeats.ts`, `roomTimers.ts`: `RoomActor` lifecycle, host migration, readiness gate + reset on seat change, session-token reconnect, `30s` disconnect grace to `autoBot`, `45s` human turn timeout, `60s` empty-room cleanup, and bot pacing
+  - `room.ts`, `roomWaiting.ts`, `roomEngine.ts`, `roomSeats.ts`, `roomTimers.ts`: `RoomActor` lifecycle (`minPlayers = 2`), host migration, readiness gate + reset on seat change, disconnected seat pruning on match start/rematch, session-token reconnect (resetting `botStreak`), `lastEvents` emitted only on match transitions, `30s` disconnect grace to `autoBot`, `45s` human turn timeout, `60s` empty-room cleanup, and bot pacing
   - `httpServer.ts` & `index.ts`: Node HTTP + `ws` router (`/healthz`, `/api/config`, `/api/metrics`, `/api/rooms`, `/ws?create=1`, `/ws?room=CODE`, gzip static `dist/` serving)
-- **Layer 1 Client Hook (`src/net/`):** `useRoomSession.ts`, `roomHttp.ts`, `roomStorage.ts` (invite URL sync, `sessionStorage`/`localStorage` session token recovery, exponential reconnect backoff)
+- **Layer 1 Client Hook (`src/net/`):** `useRoomSession.ts`, `roomHttp.ts`, `roomStorage.ts` (invite URL sync, tab-scoped `sessionStorage` token recovery, exponential reconnect backoff, manual retry)
 - **Container Build (`Dockerfile`, `.dockerignore`):** 2-stage Node 22 container bundling `dist/` and `dist-server/index.js`
 
 ## Does Not Cover

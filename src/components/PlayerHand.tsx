@@ -212,7 +212,7 @@ export function PlayerHand({
   const showFloatingCta =
     showDoKiepButton || needsDraw || canPassTurn || hasPendingPenalty || catchableOpponent !== null;
   const density: HandDensity =
-    cards.length >= 13 ? "crowded" : cards.length >= 8 ? "compact" : "normal";
+    cards.length >= 11 ? "crowded" : cards.length >= 6 ? "compact" : "normal";
   const hasOverflow = scrollHints.canLeft || scrollHints.canRight;
 
   return (
@@ -337,11 +337,12 @@ export function PlayerHand({
         </div>
 
         <div className="tl-hand-tray">
-          {scrollHints.canLeft ? (
+          {hasOverflow ? (
             <button
               type="button"
               className="tl-hand-nav-btn tl-hand-nav-btn--left"
               aria-label="Cuộn bài sang trái"
+              disabled={!scrollHints.canLeft}
               onClick={() => scrollHandBy(-1)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -385,11 +386,12 @@ export function PlayerHand({
             })}
           </div>
 
-          {scrollHints.canRight ? (
+          {hasOverflow ? (
             <button
               type="button"
               className="tl-hand-nav-btn tl-hand-nav-btn--right"
               aria-label="Cuộn bài sang phải"
+              disabled={!scrollHints.canRight}
               onClick={() => scrollHandBy(1)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">

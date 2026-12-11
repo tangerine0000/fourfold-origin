@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MIN_PLAYERS } from "../engine";
 import {
   isValidRoomCode,
@@ -34,13 +34,12 @@ export interface RoomSessionState {
 const RECONNECT_BACKOFF_MS = [500, 1_000, 2_000, 4_000, 8_000] as const;
 
 export function useRoomSession() {
-  const initialRoomFromUrl = useMemo(() => parseRoomQueryParam(), []);
-
   const wsRef = useRef<WebSocket | null>(null);
   const intentionalCloseRef = useRef(false);
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptRef = useRef(0);
   const joinedThisConnRef = useRef(false);
+  const hasJoinedSessionRef = useRef(false);
   const activeRoomRef = useRef("");
   const playerNameRef = useRef("Bạn");
   const avatarIdRef = useRef("dragon");
@@ -51,22 +50,22 @@ export function useRoomSession() {
   const lastStateRevRef = useRef(0);
   const errorSeqRef = useRef(0);
 
-  const [state, setState] = useState<RoomSessionState>({
+  const [state, setState] = useState<RoomSessionState>(() => ({
     status: "disconnected",
     isConnecting: false,
     serverAvailable: true,
     devEnv: false,
     minPlayers: MIN_PLAYERS,
-    initialRoomFromUrl,
+    initialRoomFromUrl: parseRoomQueryParam(),
     roomId: null,
     playerId: null,
     view: null,
     error: null,
     errorSeq: 0,
-  });
+  }));
 
   const emitError = useCallback(
-    (message: string | null, resetRoom = false) => {
+    (message: string | null, resetRoom = false, clearInitialUrl = false) => {
       if (message === null) {
         setState((prev) => ({ ...prev, error: null }));
         return;
@@ -84,6 +83,7 @@ export function useRoomSession() {
               view: null,
             }
           : {}),
+        ...(clearInitialUrl ? { initialRoomFromUrl: null } : {}),
         error: message,
         errorSeq: seq,
       }));
@@ -111,12 +111,19 @@ export function useRoomSession() {
   }, []);
 
   const openWebSocket = useCallback(
-    (targetRoom: string, playerName: string, avatarId: string, isCreate: boolean) => {
+    (
+      targetRoom: string,
+      playerName: string,
+      avatarId: string,
+      isCreate: boolean,
+      preserveSession = false
+    ) => {
       clearReconnectTimer();
       intentionalCloseRef.current = true;
       wsRef.current?.close();
       intentionalCloseRef.current = false;
 
+      hasJoinedSessionRef.current = preserveSession;
       activeRoomRef.current = targetRoom.trim().toUpperCase();
       playerNameRef.current = playerName;
       avatarIdRef.current = avatarId;
@@ -168,6 +175,7 @@ export function useRoomSession() {
             const p = msg.payload;
             activeRoomRef.current = p.roomId;
             joinedThisConnRef.current = true;
+            hasJoinedSessionRef.current = true;
             reconnectAttemptRef.current = 0;
             lastStateRevRef.current = 0;
             saveStoredSessionToken(p.roomId, p.sessionToken);
@@ -220,15 +228,16 @@ export function useRoomSession() {
               clearStoredSessionToken(activeRoomRef.current);
               setUrlRoom(null);
             }
+            const isPreJoin = !joinedThisConnRef.current;
             const fatal =
               code === "ROOM_NOT_FOUND" ||
-              code === "ROOM_FULL" ||
-              code === "GAME_ALREADY_STARTED" ||
-              code === "SERVER_FULL";
+              code === "SERVER_FULL" ||
+              (isPreJoin && (code === "ROOM_FULL" || code === "GAME_ALREADY_STARTED"));
             if (fatal) {
               intentionalCloseRef.current = true;
+              hasJoinedSessionRef.current = false;
               activeRoomRef.current = "";
-              emitError(message, true);
+              emitError(message, true, code === "ROOM_NOT_FOUND");
               ws.close();
               return;
             }
@@ -236,7 +245,7 @@ export function useRoomSession() {
           }
         };
 
-        ws.onclose = () => {
+        ws.onclose = (ev) => {
           if (wsRef.current !== ws) return;
           wsRef.current = null;
 
@@ -245,7 +254,47 @@ export function useRoomSession() {
             return;
           }
 
-          const canRetry = Boolean(activeRoomRef.current) && joinedThisConnRef.current;
+          if (ev.code === 4001) {
+            intentionalCloseRef.current = true;
+            hasJoinedSessionRef.current = false;
+            activeRoomRef.current = "";
+            emitError("Kết nối đã bị thay thế bởi phiên khác.", true);
+            return;
+          }
+
+          if (
+            ev.code === 1000 ||
+            ev.code === 4002 ||
+            ev.code === 4003 ||
+            ev.code === 4008 ||
+            ev.code === 4404
+          ) {
+            hasJoinedSessionRef.current = false;
+            activeRoomRef.current = "";
+            if (ev.code === 4404) {
+              setUrlRoom(null);
+            }
+            errorSeqRef.current += 1;
+            const nextSeq = errorSeqRef.current;
+            setState((prev) => ({
+              ...prev,
+              status: "disconnected",
+              isConnecting: false,
+              roomId: null,
+              playerId: null,
+              view: null,
+              initialRoomFromUrl: ev.code === 4404 ? null : prev.initialRoomFromUrl,
+              error:
+                prev.error ??
+                (ev.code === 1000
+                  ? "Phòng chơi đã đóng."
+                  : "Không thể kết nối máy chủ phòng chơi."),
+              errorSeq: prev.error ? prev.errorSeq : nextSeq,
+            }));
+            return;
+          }
+
+          const canRetry = Boolean(activeRoomRef.current) && hasJoinedSessionRef.current;
           if (!canRetry) {
             setState((prev) => ({
               ...prev,
@@ -308,8 +357,9 @@ export function useRoomSession() {
       const lookup = await fetchRoomSummary(cleanCode);
       if (!lookup.ok) {
         clearStoredSessionToken(cleanCode);
-        if (parseRoomQueryParam() === cleanCode) setUrlRoom(null);
-        return emitError(lookup.error, true);
+        const clearedUrl = parseRoomQueryParam() === cleanCode;
+        if (clearedUrl) setUrlRoom(null);
+        return emitError(lookup.error, true, clearedUrl);
       }
 
       const hasToken = Boolean(getStoredSessionToken(lookup.summary.roomId));
@@ -328,6 +378,13 @@ export function useRoomSession() {
     [emitError, openWebSocket]
   );
 
+  const retryReconnect = useCallback(() => {
+    const roomNow = activeRoomRef.current;
+    if (!roomNow) return;
+    reconnectAttemptRef.current = 0;
+    openWebSocket(roomNow, playerNameRef.current, avatarIdRef.current, false, true);
+  }, [openWebSocket]);
+
   const send = useCallback((msg: ClientMessage) => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -337,6 +394,7 @@ export function useRoomSession() {
   const leaveRoom = useCallback(() => {
     clearReconnectTimer();
     intentionalCloseRef.current = true;
+    hasJoinedSessionRef.current = false;
     const roomToLeave = activeRoomRef.current;
     activeRoomRef.current = "";
     pendingCreateConfigRef.current = null;
@@ -358,6 +416,7 @@ export function useRoomSession() {
       ...prev,
       status: "disconnected",
       isConnecting: false,
+      initialRoomFromUrl: null,
       roomId: null,
       playerId: null,
       view: null,
@@ -379,6 +438,7 @@ export function useRoomSession() {
     ...state,
     createRoom,
     joinRoom,
+    retryReconnect,
     send,
     leaveRoom,
     clearError,

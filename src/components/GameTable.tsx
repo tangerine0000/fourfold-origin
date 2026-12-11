@@ -1,4 +1,4 @@
-import { Toast } from "tabletop-ui/react";
+import { Button, Toast } from "tabletop-ui/react";
 import { AvatarPickerModal } from "./AvatarPickerModal";
 import { CardGalleryModal } from "./CardGalleryModal";
 import { RulesModal, SettingsModal, VictoryModal } from "./GameModals";
@@ -13,6 +13,9 @@ import { WildSuitPicker } from "./WildSuitPicker";
 export function GameTable() {
   const c = useGameController();
   const { roomSession, tableModel, feedback } = c;
+  const showConnBanner = Boolean(
+    roomSession.roomId && roomSession.view !== null && roomSession.status !== "connected"
+  );
 
   return (
     <main className="game-shell">
@@ -27,6 +30,26 @@ export function GameTable() {
           >
             {feedback.toast.text}
           </Toast>
+        </div>
+      ) : null}
+
+      {showConnBanner ? (
+        <div className="tl-conn-banner" role="status" aria-live="polite">
+          {roomSession.status === "connecting" ? (
+            <span>Đang kết nối lại phòng...</span>
+          ) : (
+            <>
+              <span>Mất kết nối máy chủ</span>
+              <div className="tl-conn-actions">
+                <Button variant="gold" size="sm" onClick={roomSession.retryReconnect}>
+                  Kết nối lại
+                </Button>
+                <Button variant="ghost" size="sm" onClick={c.leaveOnlineRoom}>
+                  Rời phòng
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       ) : null}
 

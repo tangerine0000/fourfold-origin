@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { WebSocketServer, type WebSocket } from "ws";
-import { MAX_PLAYERS } from "../src/engine";
+import { MAX_PLAYERS, MIN_PLAYERS } from "../src/engine";
 import {
   PROTOCOL_VERSION,
   isValidRoomCode,
@@ -219,23 +219,36 @@ function attachSocketToRoom(ws: WebSocket, room: RoomActor): void {
         return;
       }
       clearTimeout(joinTimer);
-      const res = room.connectClient(
-        msg.payload.playerName,
-        msg.payload.avatarId,
-        msg.payload.sessionToken,
-        sink
-      );
-      if (!res.ok) {
+      try {
+        const res = room.connectClient(
+          msg.payload.playerName,
+          msg.payload.avatarId,
+          msg.payload.sessionToken,
+          sink
+        );
+        if (!res.ok) {
+          const rej: ServerMessage = {
+            type: "ActionRejected",
+            payload: { code: res.code, message: res.message },
+          };
+          sink.send(JSON.stringify(rej));
+          ws.close(4003, res.code);
+          return;
+        }
+        joinedPlayerId = res.playerId;
+        joinedConnId = res.connId;
+      } catch (err) {
+        console.error("Error handling JoinRoom:", err);
         const rej: ServerMessage = {
           type: "ActionRejected",
-          payload: { code: res.code, message: res.message },
+          payload: {
+            code: "INVALID_ACTION",
+            message: "Không thể xử lý yêu cầu, vui lòng thử lại.",
+          },
         };
         sink.send(JSON.stringify(rej));
-        ws.close(4003, res.code);
-        return;
+        ws.close(1011, "Internal error");
       }
-      joinedPlayerId = res.playerId;
-      joinedConnId = res.connId;
       return;
     }
 
@@ -248,7 +261,19 @@ function attachSocketToRoom(ws: WebSocket, room: RoomActor): void {
       return;
     }
 
-    room.handleClientMessage(joinedPlayerId, msg);
+    try {
+      room.handleClientMessage(joinedPlayerId, msg);
+    } catch (err) {
+      console.error("Error handling client message:", err);
+      const rej: ServerMessage = {
+        type: "ActionRejected",
+        payload: {
+          code: "INVALID_ACTION",
+          message: "Không thể xử lý yêu cầu, vui lòng thử lại.",
+        },
+      };
+      sink.send(JSON.stringify(rej));
+    }
   });
 
   ws.on("close", cleanup);
@@ -290,7 +315,7 @@ export function createAppServer(options: AppServerOptions): Server {
     if (req.method === "GET" && pathname === "/api/config") {
       const payload: ServerConfigResponse = {
         devEnv: registry.devEnv,
-        minPlayers: registry.devEnv ? 1 : 2,
+        minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,
         protocolVersion: PROTOCOL_VERSION,
       };

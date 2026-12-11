@@ -17,7 +17,7 @@ import {
   Toast,
   useRovingTabs,
 } from "tabletop-ui/react";
-import { MAX_PLAYERS, SUITS, SUIT_LABELS_VI, createPlayersForCount } from "../engine";
+import { MAX_PLAYERS, MIN_PLAYERS, SUITS, SUIT_LABELS_VI, createPlayersForCount } from "../engine";
 import { ROOM_CODE_MAX_LEN } from "../protocol";
 import { SuitIcon } from "./CardIcons";
 import {
@@ -110,7 +110,8 @@ export function LobbyScreen({
     onlineCounts.push(c);
   }
   const effectiveOnlineCount = Math.max(minOnlinePlayers, Math.min(MAX_PLAYERS, playerCount));
-  const offlineRoster = createPlayersForCount(playerCount, {
+  const effectiveOfflineCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, playerCount));
+  const offlineRoster = createPlayersForCount(effectiveOfflineCount, {
     name: displayName,
     avatarId: playerAvatarId,
   });
@@ -121,6 +122,7 @@ export function LobbyScreen({
   const offlineTabId = `${baseId}-offline`;
 
   function handleJoinSubmit() {
+    if (!serverAvailable || isConnecting) return;
     const clean = joinCode.trim().toUpperCase();
     if (!clean) {
       setLocalError("Vui lòng nhập mã phòng để tham gia.");
@@ -290,7 +292,9 @@ export function LobbyScreen({
                     aria-label={label}
                     onClick={() => onChangePlayerAvatar(avatarId)}
                   >
-                    <Avatar avatarId={avatarId} seatIndex={0} size="sm" label={label} />
+                    <span aria-hidden="true">
+                      <Avatar avatarId={avatarId} seatIndex={0} size="sm" label={label} />
+                    </span>
                   </button>
                 );
               })}
@@ -364,6 +368,12 @@ export function LobbyScreen({
               />
             </Field>
 
+            {!serverAvailable ? (
+              <p className="tl-wr-hint" role="status">
+                Chưa kết nối máy chủ online — bạn vẫn có thể chọn tab Chơi với Máy.
+              </p>
+            ) : null}
+
             <Button
               variant="primary"
               wide
@@ -389,7 +399,7 @@ export function LobbyScreen({
                   <Chip
                     key={count}
                     size="sm"
-                    selected={playerCount === count}
+                    selected={effectiveOfflineCount === count}
                     onClick={() => onChangePlayerCount(count)}
                   >
                     <span className="num">{count}</span>

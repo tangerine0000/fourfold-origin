@@ -124,7 +124,21 @@
     min-width: 0;
   }
 
+  .tl-seat-name-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-1);
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .tl-opp-count-badge {
+    flex-shrink: 0;
+  }
+
   .tl-opponent-name {
+    min-width: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -386,7 +400,7 @@
 
   .tl-toast-dock {
     position: fixed;
-    top: var(--sp-6);
+    top: calc(max(var(--sp-3), env(safe-area-inset-top)) + 48px);
     inset-inline: 0;
     margin-inline: auto;
     z-index: var(--z-toast);
@@ -414,13 +428,18 @@
     }
 
     .tl-seat-card {
-      width: clamp(168px, 15vw, 204px);
+      width: clamp(176px, 16vw, 212px);
       padding: var(--sp-2) var(--sp-3);
     }
 
     .tl-seat-identity {
       flex-direction: row;
       gap: var(--sp-3);
+    }
+
+    .tl-seat-name-row {
+      flex: 1;
+      justify-content: flex-start;
     }
 
     .tl-seat-card .ui-avatar {
@@ -431,6 +450,7 @@
 
     .tl-seat-card .tl-opponent-name {
       font-size: var(--fs-md);
+      text-align: left;
     }
 
     .tl-suit-emblem,
