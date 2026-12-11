@@ -26,12 +26,15 @@
 
   .tl-hand-tray {
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-1);
     width: 100%;
     min-width: 0;
   }
 
   .tl-hand-scroll {
-    width: 100%;
+    flex: 1;
     min-width: 0;
     max-width: 100%;
     display: flex;
@@ -40,15 +43,11 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding-top: 22px;
-    padding-inline: var(--sp-2);
+    padding-inline: var(--sp-1);
     padding-bottom: var(--sp-5);
     scrollbar-width: none;
     touch-action: pan-x;
     overscroll-behavior-x: contain;
-  }
-
-  .tl-hand-scroll[data-overflow="true"] {
-    padding-inline: 38px;
   }
 
   .tl-hand-scroll[data-density="compact"],
@@ -57,11 +56,11 @@
   }
 
   .tl-hand-scroll[data-density="compact"] > .tl-card + .tl-card {
-    margin-inline-start: calc(var(--card-w-hand) * -0.32);
+    margin-inline-start: calc(var(--card-w-hand) * -0.46);
   }
 
   .tl-hand-scroll[data-density="crowded"] > .tl-card + .tl-card {
-    margin-inline-start: calc(var(--card-w-hand) * -0.52);
+    margin-inline-start: calc(var(--card-w-hand) * -0.54);
   }
 
   .tl-hand-scroll > .tl-card {
@@ -94,13 +93,12 @@
   }
 
   .tl-hand-nav-btn {
-    position: absolute;
-    top: calc(50% + 6px);
-    transform: translateY(-50%);
-    z-index: var(--z-stage);
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-round);
+    position: static;
+    transform: none;
+    flex-shrink: 0;
+    width: 34px;
+    height: 44px;
+    border-radius: var(--r-sm);
     border: 1.5px solid var(--gold);
     background-color: color-mix(in srgb, var(--table-deep) 92%, transparent);
     color: var(--gold-light);
@@ -108,24 +106,25 @@
     display: grid;
     place-items: center;
     cursor: pointer;
-    transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 140ms var(--ease-out),
+      opacity 140ms var(--ease-out);
   }
 
-  .tl-hand-nav-btn:active {
-    transform: translateY(-50%) scale(0.94);
+  .tl-hand-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .tl-hand-nav-btn:active:not(:disabled) {
+    transform: scale(0.94);
   }
 
   .tl-hand-nav-btn svg {
     width: 18px;
     height: 18px;
-  }
-
-  .tl-hand-nav-btn--left {
-    left: var(--sp-1);
-  }
-
-  .tl-hand-nav-btn--right {
-    right: var(--sp-1);
   }
 
   .tl-hand-hint {
@@ -154,6 +153,15 @@
     .tl-hand-scroll {
       gap: var(--sp-3);
       padding-top: 22px;
+      padding-inline: var(--sp-2);
+    }
+
+    .tl-hand-scroll[data-density="compact"] > .tl-card + .tl-card {
+      margin-inline-start: calc(var(--card-w-hand) * -0.24);
+    }
+
+    .tl-hand-scroll[data-density="crowded"] > .tl-card + .tl-card {
+      margin-inline-start: calc(var(--card-w-hand) * -0.46);
     }
   }
 }

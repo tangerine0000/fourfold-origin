@@ -24,6 +24,45 @@ const BOT_FALLBACK_POOL: readonly { readonly name: string; readonly avatarId: st
   { name: "Thần Khuyển", avatarId: "shiba" },
 ];
 
+const VALID_AVATAR_IDS: ReadonlySet<string> = new Set([
+  "cub",
+  "xichlo",
+  "vespa",
+  "bus",
+  "xelam",
+  "taxi",
+  "bicycle",
+  "bagac",
+  "metro",
+  "waterbus",
+  "train",
+  "motorboat",
+  "shiba",
+  "cat",
+  "buffalo",
+  "rooster",
+  "dragon",
+  "capybara",
+  "tiger",
+  "frog",
+  "turtle",
+  "koi",
+  "duck",
+  "rabbit",
+  "phin",
+  "banhmi",
+  "nonla",
+  "lotus",
+  "pho",
+  "comtam",
+  "goicuon",
+  "trasua",
+  "coconut",
+  "lantern",
+  "aodai",
+  "banhchung",
+]);
+
 const AVATAR_POOL: readonly string[] = [
   "dragon",
   "rooster",
@@ -36,7 +75,7 @@ const AVATAR_POOL: readonly string[] = [
   "frog",
   "shiba",
   "duck",
-  "crane",
+  "capybara",
 ];
 
 export function sanitizePlayerName(raw: string): string {
@@ -47,7 +86,7 @@ export function sanitizePlayerName(raw: string): string {
 export function sanitizeAvatarId(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   const cleaned = raw.trim().slice(0, 32);
-  return cleaned.length > 0 ? cleaned : undefined;
+  return VALID_AVATAR_IDS.has(cleaned) ? cleaned : undefined;
 }
 
 export function pickInitialAvatar(

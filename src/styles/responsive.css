@@ -9,23 +9,57 @@
       letter-spacing: 0.01em;
     }
 
-    .tl-seat-count-pill {
+    .tl-seat-count-pill,
+    .tl-room-pill,
+    .tl-turn-pill {
       height: 26px;
       padding: 0 var(--sp-3);
       font-size: var(--fs-xs);
     }
 
     .tl-topbar-actions {
-      gap: var(--sp-2);
+      gap: var(--sp-1);
     }
 
     .tl-topbar-actions .ui-icon-btn {
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
     }
 
     .tl-opp-card {
       margin-inline-start: -15px;
+    }
+  }
+
+  @media (max-height: 700px) and (max-width: 480px) {
+    .game-shell {
+      --card-w-md: clamp(64px, min(18.5vw, 12.5dvh), 104px);
+    }
+
+    .tl-seat-stack {
+      gap: 3px;
+    }
+
+    .tl-seat-card {
+      padding: 4px 6px;
+    }
+
+    .tl-center-hub {
+      top: 47.5%;
+      gap: var(--sp-2);
+    }
+
+    .tl-suit-emblem,
+    .tl-direction-ring {
+      width: 32px;
+      height: 32px;
+    }
+
+    .tl-orbit-arrows {
+      width: 292px;
+      height: 186px;
+      margin-top: -93px;
+      margin-left: -146px;
     }
   }
 
@@ -131,17 +165,13 @@
       gap: var(--sp-2);
     }
 
-    .tl-hand-scroll[data-overflow="true"] {
-      padding-inline: 32px;
-    }
-
     .tl-hand-scroll[data-density="crowded"] > .tl-card + .tl-card {
       margin-inline-start: calc(var(--card-w-hand) * -0.45);
     }
 
     .tl-hand-nav-btn {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 36px;
     }
 
     .tl-card[data-selected="true"] {

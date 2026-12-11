@@ -265,11 +265,13 @@ export function RulesModal({
               <strong>Độ Kiếp!:</strong> Bấm khi còn 2 lá (trước khi đánh) hoặc ngay khi còn 1 lá. Quên bấm và bị bắt (hoặc cố đánh lá cuối ở lượt nối tiếp) sẽ bị phạt +2 lá!
             </p>
           </div>
+        </SheetBody>
 
+        <div className="tl-modal-footer">
           <Button variant="primary" size="sm" wide onClick={onClose}>
             Đã Hiểu
           </Button>
-        </SheetBody>
+        </div>
       </Sheet>
     </Modal>
   );

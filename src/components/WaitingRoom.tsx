@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ThemeId } from "tabletop-ui";
 import { AVATARS, AVATAR_THEMES, ICON_LEAVE, type AvatarThemeId } from "tabletop-ui/assets";
 import {
@@ -63,7 +63,18 @@ export function WaitingRoom({
 }: WaitingRoomProps) {
   const [activeTab, setActiveTab] = useState<WaitingTab>("rules");
   const [avatarTab, setAvatarTab] = useState<AvatarThemeId>("animals");
+  const [pendingStart, setPendingStart] = useState(false);
   const baseId = useId();
+
+  useEffect(() => {
+    setPendingStart(false);
+  }, [view?.stateRev, error]);
+
+  useEffect(() => {
+    if (!pendingStart) return;
+    const timer = window.setTimeout(() => setPendingStart(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [pendingStart]);
 
   const { onKeyDown: onWrTabKeyDown } = useRovingTabs(WR_TABS, activeTab, setActiveTab);
   const { onKeyDown: onAvatarTabKeyDown } = useRovingTabs(
@@ -106,8 +117,9 @@ export function WaitingRoom({
   const mySeat = view.seats.find((s) => s.id === playerId);
   const maxSeats = Math.max(view.config.maxPlayers, view.seats.length);
   const botCount = view.seats.filter((s) => s.isBot).length;
+  const activeSeatCount = view.seats.filter((s) => s.isBot || s.isConnected).length;
   const guestsReady = allGuestsReady(view.seats, view.hostId);
-  const canStart = view.seats.length >= minPlayers && guestsReady;
+  const canStart = activeSeatCount >= minPlayers && guestsReady;
   const seatCounts: number[] = [];
   for (let c = minPlayers; c <= MAX_PLAYERS; c += 1) {
     seatCounts.push(c);
@@ -340,15 +352,20 @@ export function WaitingRoom({
                   size="sm"
                   className="tl-wr-actions-start"
                   data-action="start-game"
-                  disabled={!canStart}
-                  onClick={() => onSend({ type: "StartGame" })}
+                  loading={pendingStart}
+                  disabled={!canStart || pendingStart}
+                  onClick={() => {
+                    if (pendingStart || !canStart) return;
+                    setPendingStart(true);
+                    onSend({ type: "StartGame" });
+                  }}
                 >
-                  Bắt Đầu Ván Đấu
+                  {pendingStart ? "Đang bắt đầu..." : "Bắt Đầu Ván Đấu"}
                 </Button>
               </div>
-              {view.seats.length < minPlayers ? (
+              {activeSeatCount < minPlayers ? (
                 <p className="tl-wr-hint" role="status">
-                  Cần ít nhất {minPlayers} người hoặc Máy (bấm + Thêm Máy để chơi ngay).
+                  Cần ít nhất {minPlayers} người đang kết nối hoặc Máy (bấm + Thêm Máy để chơi ngay).
                 </p>
               ) : !guestsReady ? (
                 <p className="tl-wr-hint" role="status">

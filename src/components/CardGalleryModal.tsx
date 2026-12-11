@@ -62,11 +62,13 @@ export function CardGalleryModal({ open, onClose }: CardGalleryModalProps) {
               ))}
             </div>
           </section>
+        </SheetBody>
 
+        <div className="tl-modal-footer">
           <Button variant="primary" wide onClick={onClose}>
             Đóng
           </Button>
-        </SheetBody>
+        </div>
       </Sheet>
     </Modal>
   );

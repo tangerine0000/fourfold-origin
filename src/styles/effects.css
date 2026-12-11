@@ -129,19 +129,15 @@
   border-radius: 1px;
 }
 
-.tl-opp-overflow {
+.tl-opp-more {
   position: relative;
   z-index: 2;
   flex-shrink: 0;
-  margin-inline-start: -8px;
-  padding: 1px 6px;
-  border-radius: var(--r-pill);
-  background-color: var(--son-deep);
-  border: 1px solid color-mix(in srgb, var(--gold-light) 55%, transparent);
-  color: var(--paper);
-  font-size: var(--fs-2xs);
+  margin-inline-start: 3px;
+  color: var(--table-soft);
+  font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
-  line-height: 1.2;
+  line-height: 1;
 }
 
 .tl-orbit-arrows {
@@ -183,9 +179,9 @@
     inset: 5px;
   }
 
-  .tl-opp-overflow {
-    font-size: var(--fs-xs);
-    margin-inline-start: -8px;
+  .tl-opp-more {
+    font-size: var(--fs-sm);
+    margin-inline-start: 4px;
   }
 
   .tl-orbit-arrows {

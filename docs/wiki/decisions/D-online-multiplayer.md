@@ -23,7 +23,7 @@ Owner confirmed `monopoly-mayhem`-style invite-code rooms, *Trà đá vỉa hè*
 ## Decision
 1. **Shared Protocol (L0 — `src/protocol/`):** Pure TypeScript wire types, `parseClientMessage`, `allGuestsReady`, and `projectMatchForPlayer` (zero React/DOM/`ws` dependencies).
 2. **Authoritative Room Server (`server/`):** `LobbyRegistry` (`MAX_ACTIVE_ROOMS = 256`, 6-char codes), `RoomActor` with `Clock` abstraction (`RealClock` + `ManualClock` for deterministic tests), session-token reconnect, `30s` disconnect grace to `autoBot`, `45s` turn timeout, `60s` empty-room expiry, and `httpServer.ts` (`/healthz`, `/api/config`, `/api/metrics`, `/api/rooms`, `/ws`, gzip static serving).
-3. **Client Transport (L1 — `src/net/`):** `useRoomSession` hook with `/api/config` probe, `?room=CODE` prefill/URL sync, `sessionStorage`/`localStorage` token persistence, exponential reconnect backoff, and monotonic `stateRev` checks.
+3. **Client Transport (L1 — `src/net/`):** `useRoomSession` hook with `/api/config` probe, `?room=CODE` prefill/URL sync, tab-scoped `sessionStorage` token persistence, exponential reconnect backoff, and monotonic `stateRev` checks.
 4. **Deployment (`Dockerfile`):** 2-stage Node 22 build serving both `dist/` and `dist-server/index.js` on `PORT` (`8080`).
 
 ## Trade-off accepted

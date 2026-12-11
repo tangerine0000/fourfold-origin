@@ -46,12 +46,6 @@ export function getStoredSessionToken(roomId: string): string | null {
   } catch {
     // Ignore storage errors.
   }
-  try {
-    const loc = window.localStorage?.getItem(`tu_linh_token_${clean}`);
-    if (loc) return loc;
-  } catch {
-    // Ignore storage errors.
-  }
   return null;
 }
 
@@ -61,11 +55,6 @@ export function saveStoredSessionToken(roomId: string, token: string): void {
   if (!clean || !token) return;
   try {
     window.sessionStorage?.setItem(`tl_token_${clean}`, token);
-  } catch {
-    // Ignore storage errors.
-  }
-  try {
-    window.localStorage?.setItem(`tu_linh_token_${clean}`, token);
   } catch {
     // Ignore storage errors.
   }

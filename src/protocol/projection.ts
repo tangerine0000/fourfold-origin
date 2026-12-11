@@ -27,7 +27,8 @@ export function allGuestsReady(
  */
 export function projectMatchForPlayer(
   state: GameState,
-  recipientId: string
+  recipientId: string,
+  includeLastEvents = true
 ): PublicMatchView {
   const recipient = state.players.find((p) => p.id === recipientId);
   const currentPlayer = state.players[state.currentPlayerIndex];
@@ -61,7 +62,7 @@ export function projectMatchForPlayer(
     playableCardIds,
     canPassTurn: canPassTurn(state, recipientId),
     canCallDoKiep: canCallDoKiep(state, recipientId),
-    lastEvents: state.lastEvents,
+    lastEvents: includeLastEvents ? state.lastEvents : [],
   };
 }
 

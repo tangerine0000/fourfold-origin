@@ -45,6 +45,9 @@ export function applyWaitingRoomAction(
   }
 
   if (msg.type === "SelectAvatar") {
+    if (isGameStarted) {
+      return { ok: false, code: "INVALID_ACTION", message: "Chỉ có thể đổi nhân vật khi ở phòng chờ." };
+    }
     const cleanAvatar = sanitizeAvatarId(msg.payload.avatarId);
     if (!cleanAvatar) {
       return { ok: false, code: "INVALID_ACTION", message: "Nhân vật không hợp lệ." };
@@ -120,11 +123,12 @@ export function validateCanStartMatch(
   minPlayersAllowed: number,
   skipReadyCheck = false
 ): WaitingActionResult {
-  if (state.seats.length < minPlayersAllowed) {
+  const activeCount = state.seats.filter((s) => s.isBot || s.isConnected).length;
+  if (activeCount < minPlayersAllowed) {
     return {
       ok: false,
       code: "NOT_ENOUGH_PLAYERS",
-      message: `Cần ít nhất ${minPlayersAllowed} người hoặc Máy để bắt đầu.`,
+      message: `Cần ít nhất ${minPlayersAllowed} người đang kết nối hoặc Máy để bắt đầu.`,
     };
   }
   if (!skipReadyCheck) {

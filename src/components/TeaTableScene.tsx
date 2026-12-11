@@ -53,12 +53,12 @@ export function TeaTableScene({
 
         let badgeVariant: "warn" | "neutral" | "good" | "dark" | null = null;
         let badgeLabel: string | null = null;
-        if (isHost) {
-          badgeVariant = "warn";
-          badgeLabel = "Chủ phòng";
-        } else if (isOffline) {
+        if (isOffline) {
           badgeVariant = "neutral";
           badgeLabel = "Ngoại tuyến";
+        } else if (isHost) {
+          badgeVariant = "warn";
+          badgeLabel = "Chủ phòng";
         } else if (seat.isBot) {
           badgeVariant = "dark";
           badgeLabel = "Máy";
@@ -66,7 +66,7 @@ export function TeaTableScene({
           badgeVariant = "good";
           badgeLabel = "Sẵn sàng";
         } else if (isMe) {
-          badgeVariant = "good";
+          badgeVariant = "neutral";
           badgeLabel = "Bạn";
         }
 
