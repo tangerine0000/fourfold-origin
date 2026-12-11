@@ -9,26 +9,34 @@ import {
   SheetHead,
   Switch,
 } from "tabletop-ui/react";
-import type { PlayerState } from "../engine";
+import type { TableSeat } from "./tableAdapter";
 
 export interface VictoryModalProps {
   readonly open: boolean;
-  readonly winner: PlayerState | null;
-  readonly players: readonly PlayerState[];
+  readonly winner: TableSeat | null;
+  readonly players: readonly TableSeat[];
+  readonly localPlayerId: string;
   readonly turnNumber: number;
+  readonly isOnline?: boolean;
+  readonly isHost?: boolean;
   readonly onNewGame: () => void;
   readonly onReturnToLobby: () => void;
+  readonly onLeaveRoom?: () => void;
 }
 
 export function VictoryModal({
   open,
   winner,
   players,
+  localPlayerId,
   turnNumber,
+  isOnline = false,
+  isHost = true,
   onNewGame,
   onReturnToLobby,
+  onLeaveRoom,
 }: VictoryModalProps) {
-  const humanWon = winner?.id === "human";
+  const humanWon = winner?.id === localPlayerId;
 
   return (
     <Modal
@@ -48,7 +56,7 @@ export function VictoryModal({
             <div className="flex items-center gap-3">
               <Avatar
                 avatarId={winner.avatarId}
-                seatIndex={players.findIndex((p) => p.id === winner.id)}
+                seatIndex={winner.seatIndex}
                 size="lg"
                 label={winner.name}
               />
@@ -65,20 +73,33 @@ export function VictoryModal({
             {players.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-2">
                 <span className="font-semibold">{p.name}</span>
-                <Badge variant={p.hand.length === 0 ? "good" : "neutral"} className="num">
-                  {p.hand.length} lá
+                <Badge variant={p.handCount === 0 ? "good" : "neutral"} className="num">
+                  {p.handCount} lá
                 </Badge>
               </div>
             ))}
           </div>
 
           <div className="flex flex-col gap-2">
-            <Button variant="primary" wide onClick={onNewGame}>
-              Chơi Ván Mới
-            </Button>
-            <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
-              Về Sảnh Chờ
-            </Button>
+            {!isOnline || isHost ? (
+              <>
+                <Button variant="primary" wide onClick={onNewGame}>
+                  Chơi Ván Mới
+                </Button>
+                <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
+                  {isOnline ? "Về Phòng Chờ" : "Về Sảnh Chờ"}
+                </Button>
+              </>
+            ) : (
+              <p className="text-center font-semibold">
+                Đang chờ Chủ phòng mở ván mới...
+              </p>
+            )}
+            {isOnline && onLeaveRoom ? (
+              <Button variant="link" size="sm" wide onClick={onLeaveRoom}>
+                Rời Phòng
+              </Button>
+            ) : null}
           </div>
         </SheetBody>
       </Sheet>
@@ -89,6 +110,9 @@ export function VictoryModal({
 export interface SettingsModalProps {
   readonly open: boolean;
   readonly playerCount: number;
+  readonly roomId?: string | null;
+  readonly isOnline?: boolean;
+  readonly isHost?: boolean;
   readonly stackingEnabled: boolean;
   readonly themeId: ThemeId;
   readonly muted: boolean;
@@ -99,11 +123,15 @@ export interface SettingsModalProps {
   readonly onToggleHaptics: (nextEnabled: boolean) => void;
   readonly onRestart: () => void;
   readonly onReturnToLobby: () => void;
+  readonly onLeaveRoom?: () => void;
 }
 
 export function SettingsModal({
   open,
   playerCount,
+  roomId = null,
+  isOnline = false,
+  isHost = true,
   stackingEnabled,
   themeId,
   muted,
@@ -114,7 +142,9 @@ export function SettingsModal({
   onToggleHaptics,
   onRestart,
   onReturnToLobby,
+  onLeaveRoom,
 }: SettingsModalProps) {
+  const lobbyLabel = isOnline ? "Phòng chờ" : "Sảnh chờ";
   return (
     <Modal open={open} onClose={onClose} label="Cài đặt">
       <Sheet size="sm">
@@ -124,16 +154,18 @@ export function SettingsModal({
 
         <SheetBody className="text-ink">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-semibold">Số người chơi</span>
+            <span className="font-semibold">{isOnline ? "Phòng chơi" : "Số người chơi"}</span>
             <Badge variant="neutral" className="num">
-              {playerCount} người · Đổi ở Sảnh chờ
+              {isOnline && roomId
+                ? `${roomId} · ${playerCount} người`
+                : `${playerCount} người · Đổi ở Sảnh chờ`}
             </Badge>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <span className="font-semibold">Luật cộng dồn</span>
             <Badge variant={stackingEnabled ? "good" : "neutral"}>
-              {stackingEnabled ? "Bật · Đổi ở Sảnh chờ" : "Tắt · Đổi ở Sảnh chờ"}
+              {stackingEnabled ? `Bật · Đổi ở ${lobbyLabel}` : `Tắt · Đổi ở ${lobbyLabel}`}
             </Badge>
           </div>
 
@@ -159,12 +191,29 @@ export function SettingsModal({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Button variant="primary" wide onClick={onRestart}>
-              Chơi Lại Ván Mới
-            </Button>
-            <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
-              Về Sảnh Chờ
-            </Button>
+            {!isOnline ? (
+              <>
+                <Button variant="primary" wide onClick={onRestart}>
+                  Chơi Lại Ván Mới
+                </Button>
+                <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
+                  Về Sảnh Chờ
+                </Button>
+              </>
+            ) : (
+              <>
+                {isHost ? (
+                  <Button variant="ghost" size="sm" wide onClick={onReturnToLobby}>
+                    Về Phòng Chờ
+                  </Button>
+                ) : null}
+                {onLeaveRoom ? (
+                  <Button variant="danger" size="sm" wide onClick={onLeaveRoom}>
+                    Rời Phòng
+                  </Button>
+                ) : null}
+              </>
+            )}
             <Button variant="link" size="sm" wide onClick={onClose}>
               Tiếp Tục Ván Đấu
             </Button>

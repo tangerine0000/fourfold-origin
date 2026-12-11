@@ -43,6 +43,14 @@
   /* Atmospheric table backdrop dim for Linh Bạo */
   --dim-backdrop: rgba(11, 20, 18, 0.56);
 
+  /* Waiting-room stool seat colors */
+  --seat-0: #c8372d;
+  --seat-1: #2b7c8c;
+  --seat-2: #e3a72f;
+  --seat-3: #1f7a45;
+  --seat-4: #7c3aed;
+  --seat-5: #b5801c;
+
   /* Mobile portrait tiers (100dvh, zero scroll) */
   --tier-top-h: 20dvh;
   --tier-mid-h: 45dvh;

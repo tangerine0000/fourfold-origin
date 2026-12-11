@@ -4,10 +4,14 @@
     "layerMap": [
       { "prefix": "engine", "exact": true, "layer": 0 },
       { "prefix": "engine/", "layer": 0 },
+      { "prefix": "protocol", "exact": true, "layer": 0 },
+      { "prefix": "protocol/", "layer": 0 },
       { "prefix": "utils", "exact": true, "layer": 0 },
       { "prefix": "utils/", "layer": 0 },
       { "prefix": "vfx", "exact": true, "layer": 1 },
       { "prefix": "vfx/", "layer": 1 },
+      { "prefix": "net", "exact": true, "layer": 1 },
+      { "prefix": "net/", "layer": 1 },
       { "prefix": "components", "exact": true, "layer": 2 },
       { "prefix": "components/", "layer": 2 }
     ],
@@ -16,7 +20,7 @@
       {
         "prefix": "engine/",
         "label": "Engine purity",
-        "bannedTargets": ["components", "components/", "vfx", "vfx/", "App", "main"],
+        "bannedTargets": ["components", "components/", "vfx", "vfx/", "net", "net/", "protocol", "protocol/", "App", "main"],
         "bannedPackages": [
           "react",
           "react-dom",
@@ -24,7 +28,23 @@
           "tabletop-ui",
           "tabletop-ui/react",
           "tabletop-ui/vfx2d",
-          "tabletop-ui/audio"
+          "tabletop-ui/audio",
+          "ws"
+        ]
+      },
+      {
+        "prefix": "protocol/",
+        "label": "Protocol purity",
+        "bannedTargets": ["components", "components/", "vfx", "vfx/", "net", "net/", "App", "main"],
+        "bannedPackages": [
+          "react",
+          "react-dom",
+          "framer-motion",
+          "tabletop-ui",
+          "tabletop-ui/react",
+          "tabletop-ui/vfx2d",
+          "tabletop-ui/audio",
+          "ws"
         ]
       }
     ]

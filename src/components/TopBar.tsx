@@ -3,6 +3,8 @@ import { IconButton } from "tabletop-ui/react";
 
 export interface TopBarProps {
   readonly playerCount: number;
+  readonly roomId?: string | null;
+  readonly turnSecondsLeft?: number | null;
   readonly muted: boolean;
   readonly onToggleMute: () => void;
   readonly onOpenGallery: () => void;
@@ -12,6 +14,8 @@ export interface TopBarProps {
 
 export function TopBar({
   playerCount,
+  roomId = null,
+  turnSecondsLeft = null,
   muted,
   onToggleMute,
   onOpenGallery,
@@ -25,12 +29,27 @@ export function TopBar({
           <h1 className="font-title-poster tl-brand-title uppercase truncate">
             Tứ Linh Quy Nguyên
           </h1>
-          <span
-            className="tl-seat-count-pill"
-            aria-label={`Số người chơi: ${playerCount} người`}
-          >
-            <b className="num">{playerCount}</b> người
-          </span>
+          {roomId ? (
+            <span className="tl-room-pill num" aria-label={`Mã phòng ${roomId}`}>
+              {roomId}
+            </span>
+          ) : (
+            <span
+              className="tl-seat-count-pill"
+              aria-label={`Số người chơi: ${playerCount} người`}
+            >
+              <b className="num">{playerCount}</b> người
+            </span>
+          )}
+          {turnSecondsLeft !== null ? (
+            <span
+              className="tl-turn-pill num"
+              data-urgent={turnSecondsLeft <= 10 ? "true" : "false"}
+              aria-label={`Thời gian lượt còn ${turnSecondsLeft} giây`}
+            >
+              {turnSecondsLeft}s
+            </span>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 tl-topbar-actions">

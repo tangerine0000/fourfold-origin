@@ -1,5 +1,5 @@
 {
-  "webRoots": ["src"],
+  "webRoots": ["src", "server"],
   "webExtensions": [".ts", ".tsx", ".css"],
   "webLimit": 500,
   "rootAgentsMaxBytes": 6144,

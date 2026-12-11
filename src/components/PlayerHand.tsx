@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Badge, Button } from "tabletop-ui/react";
-import type { Card as CardModel, PlayerState } from "../engine";
+import type { Card as CardModel } from "../engine";
 import { Card } from "./Card";
 import type { DeltaPulse } from "./gameFeedback";
+import type { TableSeat } from "./tableAdapter";
 
 export interface PlayerHandProps {
-  readonly humanPlayer: PlayerState | undefined;
+  readonly humanPlayer: TableSeat | undefined;
   readonly cards: readonly CardModel[];
   readonly playableIds: ReadonlySet<string>;
   readonly selectedCardId: string | null;
@@ -16,7 +17,7 @@ export interface PlayerHandProps {
   readonly needsDraw: boolean;
   readonly canPassTurn: boolean;
   readonly pendingDrawCount: number;
-  readonly catchableOpponent: PlayerState | null;
+  readonly catchableOpponent: TableSeat | null;
   readonly humanCalledDoKiep: boolean;
   readonly humanDelta?: DeltaPulse;
   readonly registerSeatRef: (playerId: string, el: HTMLDivElement | null) => void;
@@ -287,7 +288,7 @@ export function PlayerHand({
 
         <div className="tl-hand-header">
           <motion.div
-            ref={(el) => registerSeatRef("human", el)}
+            ref={(el) => registerSeatRef(humanPlayer?.id ?? "human", el)}
             className="tl-human-seat-chip"
             data-active={isHumanTurn ? "true" : "false"}
             animate={humanDelta ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
@@ -312,7 +313,7 @@ export function PlayerHand({
 
             <Avatar
               avatarId={humanPlayer?.avatarId ?? "dragon"}
-              seatIndex={0}
+              seatIndex={humanPlayer?.seatIndex ?? 0}
               size="md"
               label={humanPlayer?.name ?? "Bạn"}
             />
