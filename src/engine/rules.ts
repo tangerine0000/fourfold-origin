@@ -36,6 +36,15 @@ export function canPlayCard(
     return hookResult;
   }
 
+  if (state.pendingDrawCount > 0) {
+    if (card.rank === "wild4") return true;
+    if (card.rank !== "draw2") return false;
+    const topDiscard = state.discardPile[state.discardPile.length - 1];
+    if (!topDiscard) return false;
+    if (topDiscard.rank === "draw2") return true;
+    return card.suit === state.activeSuit;
+  }
+
   if (card.suit === null) return true;
   if (card.suit === state.activeSuit) return true;
 
@@ -55,7 +64,7 @@ export function getPlayableCards(
 
 export function canPassTurn(state: GameState, playerId: string): boolean {
   if (state.phase !== "playing" || state.winnerId !== null) return false;
-  if (state.pendingDrawnCardId === null) return false;
+  if (state.pendingDrawCount > 0 || state.pendingDrawnCardId === null) return false;
   const current = state.players[state.currentPlayerIndex];
   return Boolean(current && current.id === playerId);
 }
