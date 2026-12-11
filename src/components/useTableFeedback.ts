@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ToastVariant } from "tabletop-ui/react";
-import type { GameState, Suit } from "../engine";
+import type { Suit } from "../engine";
 import { createDefaultVFXManager, type VFXManager, type VFXPoint } from "../vfx";
-import { dispatchGameEvents, type DeltaPulse } from "./gameFeedback";
+import { dispatchGameEvents, type DeltaPulse, type FeedbackSnapshot } from "./gameFeedback";
 
 export interface ToastMessage {
   readonly id: number;
@@ -24,6 +24,7 @@ export function useTableFeedback() {
   const drawPileElRef = useRef<HTMLButtonElement | null>(null);
   const discardElRef = useRef<HTMLDivElement | null>(null);
   const tableCenterElRef = useRef<HTMLDivElement | null>(null);
+  const localPlayerIdRef = useRef<string>("human");
   const timersRef = useRef<Set<number>>(new Set());
   const bannerTimerRef = useRef<number | null>(null);
   const bannerSeqRef = useRef(0);
@@ -125,7 +126,8 @@ export function useTableFeedback() {
   const getPlayerAnchor = useCallback(
     (playerId: string | undefined): VFXPoint => {
       if (!playerId) return [0.5, 0.2];
-      const fallback: VFXPoint = playerId === "human" ? [0.22, 0.78] : [0.5, 0.2];
+      const fallback: VFXPoint =
+        playerId === localPlayerIdRef.current ? [0.22, 0.78] : [0.5, 0.2];
       return getElementAnchor(seatElsRef.current.get(playerId), fallback);
     },
     [getElementAnchor]
@@ -195,8 +197,10 @@ export function useTableFeedback() {
   );
 
   const dispatchEvents = useCallback(
-    (nextState: GameState) => {
-      dispatchGameEvents(nextState, {
+    (snapshot: FeedbackSnapshot, localPlayerId = "human") => {
+      localPlayerIdRef.current = localPlayerId;
+      dispatchGameEvents(snapshot, {
+        localPlayerId,
         vfx: vfxRef.current,
         tableOrigin: getElementAnchor(tableCenterElRef.current, [0.5, 0.43]),
         discardOrigin: getElementAnchor(discardElRef.current, [0.6, 0.44]),
@@ -244,6 +248,7 @@ export function useTableFeedback() {
     setDiscardRef,
     setTableCenterRef,
     dispatchEvents,
+    showToast,
     triggerDrawPrompt,
     resetFeedback,
     dismissToast,

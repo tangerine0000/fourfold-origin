@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   SUIT_LABELS_VI,
   type Card as CardModel,
-  type PlayerState,
   type Suit,
   type TurnDirection,
 } from "../engine";
@@ -11,9 +10,10 @@ import { SuitIcon } from "./CardIcons";
 import type { DeltaPulse } from "./gameFeedback";
 import { OpponentSeat, getOpponentSlots } from "./OpponentSeat";
 import { OrbitBeastRing } from "./OrbitBeastRing";
+import type { TableSeat } from "./tableAdapter";
 
 export interface PlayTableProps {
-  readonly opponents: readonly PlayerState[];
+  readonly opponents: readonly TableSeat[];
   readonly activePlayerId: string;
   readonly skippedPlayerId: string | null;
   readonly hitDeltas: Readonly<Record<string, DeltaPulse>>;
@@ -73,17 +73,16 @@ export function PlayTable({
         ) : null}
       </AnimatePresence>
 
-      {opponents.map((bot, idx) => {
+      {opponents.map((seat, idx) => {
         const slot = slots[idx] ?? "top-center";
         return (
           <OpponentSeat
-            key={bot.id}
-            player={bot}
-            seatIndex={idx + 1}
+            key={seat.id}
+            player={seat}
             slot={slot}
-            isActive={bot.id === activePlayerId}
-            isSkipped={bot.id === skippedPlayerId}
-            delta={hitDeltas[bot.id]}
+            isActive={seat.id === activePlayerId}
+            isSkipped={seat.id === skippedPlayerId}
+            delta={hitDeltas[seat.id]}
             registerSeatRef={registerSeatRef}
           />
         );

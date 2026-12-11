@@ -1,6 +1,6 @@
 import { playSound } from "tabletop-ui/audio";
 import type { ToastVariant } from "tabletop-ui/react";
-import { SUIT_LABELS_VI, type GameState } from "../engine";
+import { SUIT_LABELS_VI, type GameEvent, type GamePhase } from "../engine";
 import { triggerHaptic } from "../utils/haptics";
 import type { VFXManager, VFXPoint } from "../vfx";
 
@@ -9,7 +9,15 @@ export interface DeltaPulse {
   readonly seq: number;
 }
 
+export interface FeedbackSnapshot {
+  readonly players: readonly { readonly id: string; readonly name: string }[];
+  readonly phase: GamePhase;
+  readonly pendingDrawnCardId: string | null;
+  readonly lastEvents: readonly GameEvent[];
+}
+
 export interface FeedbackContext {
+  readonly localPlayerId: string;
   readonly vfx: VFXManager | null;
   readonly tableOrigin: VFXPoint;
   readonly discardOrigin: VFXPoint;
@@ -19,8 +27,17 @@ export interface FeedbackContext {
   readonly pulseDelta: (playerId: string, amount: number, durationMs?: number, delayMs?: number) => void;
 }
 
-export function dispatchGameEvents(nextState: GameState, ctx: FeedbackContext): void {
-  const { vfx, tableOrigin, discardOrigin, getPlayerAnchor, showToast, showBanner, pulseDelta } = ctx;
+export function dispatchGameEvents(nextState: FeedbackSnapshot, ctx: FeedbackContext): void {
+  const {
+    localPlayerId,
+    vfx,
+    tableOrigin,
+    discardOrigin,
+    getPlayerAnchor,
+    showToast,
+    showBanner,
+    pulseDelta,
+  } = ctx;
 
   for (const evt of nextState.lastEvents) {
     if (evt.type === "card_played") {
@@ -52,7 +69,7 @@ export function dispatchGameEvents(nextState: GameState, ctx: FeedbackContext): 
         if (evt.targetPlayerId && drawnCount > 0) {
           pulseDelta(evt.targetPlayerId, drawnCount, 1700, 760);
         }
-        if (evt.targetPlayerId === "human" && drawnCount > 0) {
+        if (evt.targetPlayerId === localPlayerId && drawnCount > 0) {
           triggerHaptic("draw2");
           showToast(`Bạn bị Song Chưởng (+${drawnCount} lá)!`, "danger");
         }
@@ -83,7 +100,7 @@ export function dispatchGameEvents(nextState: GameState, ctx: FeedbackContext): 
         if (targetId && drawnCount > 0) {
           pulseDelta(targetId, drawnCount, 2000, 1320);
         }
-        if (targetId === "human" && drawnCount > 0) {
+        if (targetId === localPlayerId && drawnCount > 0) {
           triggerHaptic("wild4");
           showToast(`Linh Bạo! Bạn rút ${drawnCount} lá · Hệ ${SUIT_LABELS_VI[evt.suit]}`, "danger");
         }
@@ -93,7 +110,7 @@ export function dispatchGameEvents(nextState: GameState, ctx: FeedbackContext): 
       if (evt.count > 0) {
         pulseDelta(evt.playerId, evt.count);
       }
-      if (evt.playerId === "human" && evt.count > 0) {
+      if (evt.playerId === localPlayerId && evt.count > 0) {
         if (nextState.pendingDrawnCardId !== null) {
           showToast("Rút được lá hợp lệ — đánh ngay hoặc Bỏ lượt!", "good");
         } else {

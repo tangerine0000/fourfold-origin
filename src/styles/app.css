@@ -12,6 +12,7 @@
 @import "./hand.css";
 @import "./effects.css";
 @import "./lobby.css";
+@import "./waiting-room.css";
 @import "./responsive.css";
 
 @layer components {
@@ -57,6 +58,42 @@
   .tl-seat-count-pill b {
     font-weight: var(--fw-bold);
     color: var(--white);
+  }
+
+  .tl-room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    height: 30px;
+    padding: 0 var(--sp-4);
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--ochre) 18%, var(--table-deep));
+    border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+    color: var(--gold-light);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tl-turn-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--table-deep) 86%, transparent);
+    border: 1px solid color-mix(in srgb, var(--table-muted) 30%, transparent);
+    color: var(--table-text);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tl-turn-pill[data-urgent="true"] {
+    border-color: var(--son-bright);
+    color: var(--son-bright);
   }
 
   .tl-tier-top,

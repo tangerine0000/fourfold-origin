@@ -1,421 +1,188 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ThemeId } from "tabletop-ui";
-import { isSoundMuted, playSound, setSoundMuted } from "tabletop-ui/audio";
 import { Toast } from "tabletop-ui/react";
-import {
-  DEFAULT_PLAYER_COUNT,
-  callDoKiep,
-  canCallDoKiep,
-  canPassTurn,
-  chooseBotMove,
-  chooseWildSuit,
-  createGame,
-  createPlayersForCount,
-  drawCard,
-  getPlayableCards,
-  passTurn,
-  penalizeMissedDoKiep,
-  playCard,
-  type GameState,
-  type Suit,
-} from "../engine";
-import { isHapticsEnabled, setHapticsEnabled, triggerHaptic } from "../utils/haptics";
 import { AvatarPickerModal } from "./AvatarPickerModal";
 import { CardGalleryModal } from "./CardGalleryModal";
 import { RulesModal, SettingsModal, VictoryModal } from "./GameModals";
 import { LobbyScreen } from "./LobbyScreen";
 import { PlayTable } from "./PlayTable";
 import { PlayerHand } from "./PlayerHand";
-import { loadStoredProfile, saveStoredProfile } from "./profilePrefs";
-import { applyAndSaveTheme, loadStoredTheme } from "./themePrefs";
 import { TopBar } from "./TopBar";
-import { useTableFeedback } from "./useTableFeedback";
+import { useGameController } from "./useGameController";
+import { WaitingRoom } from "./WaitingRoom";
 import { WildSuitPicker } from "./WildSuitPicker";
 
-type ScreenView = "lobby" | "playing";
-
-function createMatchState(count: number, name: string, avatarId: string): GameState {
-  const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  return createGame({
-    seed,
-    players: createPlayersForCount(count, { name, avatarId }),
-  });
-}
-
 export function GameTable() {
-  const initialProfile = useMemo(() => loadStoredProfile(), []);
-  const [screen, setScreen] = useState<ScreenView>("lobby");
-  const [playerCount, setPlayerCount] = useState<number>(DEFAULT_PLAYER_COUNT);
-  const [playerName, setPlayerName] = useState<string>(initialProfile.name);
-  const [playerAvatarId, setPlayerAvatarId] = useState<string>(initialProfile.avatarId);
-  const [gameState, setGameState] = useState<GameState>(() =>
-    createMatchState(DEFAULT_PLAYER_COUNT, initialProfile.name, initialProfile.avatarId)
-  );
-  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
-  const [themeId, setThemeId] = useState<ThemeId>(() => loadStoredTheme());
-  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
-  const [hapticsOn, setHapticsOn] = useState<boolean>(() => isHapticsEnabled());
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
-
-  const prevNeedsDrawRef = useRef<boolean>(false);
-
-  const {
-    toast,
-    bannerText,
-    dimTable,
-    hitDeltas,
-    bindCanvasRef,
-    registerSeatRef,
-    setDrawPileRef,
-    setDiscardRef,
-    setTableCenterRef,
-    dispatchEvents,
-    triggerDrawPrompt,
-    resetFeedback,
-    dismissToast,
-  } = useTableFeedback();
-
-  useEffect(() => {
-    applyAndSaveTheme(themeId);
-  }, [themeId]);
-
-  useEffect(() => {
-    return () => {
-      prevNeedsDrawRef.current = false;
-    };
-  }, []);
-
-  const applyTransition = useCallback(
-    (nextState: GameState) => {
-      setGameState(nextState);
-      dispatchEvents(nextState);
-    },
-    [dispatchEvents]
-  );
-
-  const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-  const humanPlayer = gameState.players[0];
-  const opponents = useMemo(() => gameState.players.slice(1), [gameState.players]);
-  const isHumanTurn =
-    screen === "playing" &&
-    gameState.phase === "playing" &&
-    currentPlayer?.id === "human" &&
-    gameState.winnerId === null;
-
-  const playableIds = useMemo(() => {
-    if (!isHumanTurn) return new Set<string>();
-    return new Set(getPlayableCards(gameState, "human").map((c) => c.id));
-  }, [gameState, isHumanTurn]);
-
-  const canHumanPass = screen === "playing" && canPassTurn(gameState, "human");
-  const canHumanDraw = isHumanTurn && !canHumanPass;
-  const needsHumanDraw = canHumanDraw && playableIds.size === 0;
-  const showDoKiepButton = screen === "playing" && canCallDoKiep(gameState, "human");
-  const catchableOpponent =
-    screen === "playing" &&
-    gameState.phase === "playing" &&
-    gameState.vulnerableDoKiepPlayerId &&
-    gameState.vulnerableDoKiepPlayerId !== "human"
-      ? gameState.players.find((p) => p.id === gameState.vulnerableDoKiepPlayerId) ?? null
-      : null;
-
-  useEffect(() => {
-    if (screen !== "playing") {
-      prevNeedsDrawRef.current = false;
-      return;
-    }
-    if (needsHumanDraw && !prevNeedsDrawRef.current) {
-      triggerDrawPrompt(gameState.activeSuit);
-    }
-    prevNeedsDrawRef.current = needsHumanDraw;
-  }, [gameState.activeSuit, needsHumanDraw, screen, triggerDrawPrompt]);
-
-  useEffect(() => {
-    if (
-      screen !== "playing" ||
-      settingsOpen ||
-      rulesOpen ||
-      galleryOpen ||
-      avatarPickerOpen ||
-      gameState.phase !== "playing" ||
-      !currentPlayer?.isBot
-    ) {
-      return;
-    }
-
-    const hasWild4Event = gameState.lastEvents.some(
-      (evt) => evt.type === "suit_changed" && evt.via === "wild4"
-    );
-    const hasDraw2Event = gameState.lastEvents.some(
-      (evt) => evt.type === "card_played" && evt.card.rank === "draw2"
-    );
-    const baseDelayMs = hasWild4Event ? 2600 : hasDraw2Event ? 1900 : 640;
-    const delayMs =
-      gameState.vulnerableDoKiepPlayerId !== null ? Math.max(2400, baseDelayMs) : baseDelayMs;
-    const timerId = window.setTimeout(() => {
-      const action = chooseBotMove(gameState, currentPlayer.id);
-      if (action.type === "penalize_do_kiep") {
-        applyTransition(penalizeMissedDoKiep(gameState, action.targetPlayerId));
-      } else if (action.type === "call_do_kiep") {
-        applyTransition(callDoKiep(gameState, currentPlayer.id));
-      } else if (action.type === "play") {
-        applyTransition(playCard(gameState, currentPlayer.id, action.cardId, action.chosenSuit));
-      } else if (action.type === "pass") {
-        applyTransition(passTurn(gameState, currentPlayer.id));
-      } else {
-        applyTransition(drawCard(gameState, currentPlayer.id));
-      }
-    }, delayMs);
-
-    return () => window.clearTimeout(timerId);
-  }, [
-    applyTransition,
-    avatarPickerOpen,
-    currentPlayer,
-    galleryOpen,
-    gameState,
-    rulesOpen,
-    screen,
-    settingsOpen,
-  ]);
-
-  function startMatch(nextCount: number) {
-    resetFeedback();
-    prevNeedsDrawRef.current = false;
-    saveStoredProfile({ name: playerName, avatarId: playerAvatarId });
-    setSelectedCardId(null);
-    setSettingsOpen(false);
-    setRulesOpen(false);
-    setGalleryOpen(false);
-    setAvatarPickerOpen(false);
-    setPlayerCount(nextCount);
-    setGameState(createMatchState(nextCount, playerName, playerAvatarId));
-    setScreen("playing");
-    playSound("confirm");
-    triggerHaptic("tap");
-  }
-
-  function handleReturnToLobby() {
-    resetFeedback();
-    prevNeedsDrawRef.current = false;
-    setSelectedCardId(null);
-    setSettingsOpen(false);
-    setRulesOpen(false);
-    setGalleryOpen(false);
-    setAvatarPickerOpen(false);
-    setScreen("lobby");
-    playSound("step");
-  }
-
-  function handleChangePlayerName(nextName: string) {
-    setPlayerName(nextName);
-    saveStoredProfile({ name: nextName, avatarId: playerAvatarId });
-  }
-
-  function handleChangePlayerAvatar(nextAvatarId: string) {
-    setPlayerAvatarId(nextAvatarId);
-    saveStoredProfile({ name: playerName, avatarId: nextAvatarId });
-    playSound("step");
-    triggerHaptic("tap");
-  }
-
-  function handleSelectCard(cardId: string | null) {
-    setSelectedCardId(cardId);
-    if (cardId) {
-      triggerHaptic("tap");
-      playSound("step");
-    }
-  }
-
-  function handlePlayHumanCard(cardId: string) {
-    if (!isHumanTurn) return;
-    setSelectedCardId(null);
-    triggerHaptic("tap");
-    applyTransition(playCard(gameState, "human", cardId));
-  }
-
-  function handleDrawHumanCard() {
-    if (!canHumanDraw) return;
-    setSelectedCardId(null);
-    triggerHaptic("tap");
-    applyTransition(drawCard(gameState, "human"));
-  }
-
-  function handlePassHumanTurn() {
-    if (!canHumanPass) return;
-    setSelectedCardId(null);
-    triggerHaptic("tap");
-    applyTransition(passTurn(gameState, "human"));
-  }
-
-  function handleCallDoKiep() {
-    if (!canCallDoKiep(gameState, "human")) return;
-    triggerHaptic("tap");
-    applyTransition(callDoKiep(gameState, "human"));
-  }
-
-  function handleCatchDoKiep(targetPlayerId: string) {
-    triggerHaptic("tap");
-    applyTransition(penalizeMissedDoKiep(gameState, targetPlayerId));
-  }
-
-  function handlePickWildSuit(suit: Suit) {
-    triggerHaptic("tap");
-    applyTransition(chooseWildSuit(gameState, "human", suit));
-  }
-
-  function handleToggleMute(nextMuted: boolean) {
-    setSoundMuted(nextMuted);
-    setMuted(nextMuted);
-  }
-
-  function handleToggleHaptics(nextEnabled: boolean) {
-    setHapticsEnabled(nextEnabled);
-    setHapticsOn(nextEnabled);
-    if (nextEnabled) triggerHaptic("tap");
-  }
-
-  function handleToggleTheme() {
-    const nextTheme: ThemeId = themeId === "saigon" ? "jade-imperial" : "saigon";
-    applyAndSaveTheme(nextTheme);
-    setThemeId(nextTheme);
-    playSound("confirm");
-    triggerHaptic("tap");
-  }
-
-  const topDiscard = gameState.discardPile[gameState.discardPile.length - 1];
-  const winner = gameState.winnerId
-    ? gameState.players.find((p) => p.id === gameState.winnerId) ?? null
-    : null;
+  const c = useGameController();
+  const { roomSession, tableModel, feedback } = c;
 
   return (
     <main className="game-shell">
-      <canvas ref={bindCanvasRef} className="tl-vfx-canvas" aria-hidden="true" />
+      <canvas ref={feedback.bindCanvasRef} className="tl-vfx-canvas" aria-hidden="true" />
 
-      {toast ? (
+      {feedback.toast ? (
         <div className="tl-toast-dock">
-          <Toast variant={toast.variant} closeLabel="Đóng" onClose={dismissToast}>
-            {toast.text}
+          <Toast
+            variant={feedback.toast.variant}
+            closeLabel="Đóng"
+            onClose={feedback.dismissToast}
+          >
+            {feedback.toast.text}
           </Toast>
         </div>
       ) : null}
 
-      {screen === "lobby" ? (
-        <LobbyScreen
-          playerCount={playerCount}
-          playerName={playerName}
-          playerAvatarId={playerAvatarId}
-          themeId={themeId}
-          muted={muted}
-          hapticsOn={hapticsOn}
-          onChangePlayerCount={setPlayerCount}
-          onChangePlayerName={handleChangePlayerName}
-          onChangePlayerAvatar={handleChangePlayerAvatar}
-          onOpenAvatarPicker={() => setAvatarPickerOpen(true)}
-          onToggleTheme={handleToggleTheme}
-          onToggleMute={handleToggleMute}
-          onToggleHaptics={handleToggleHaptics}
-          onOpenGallery={() => setGalleryOpen(true)}
-          onOpenRules={() => setRulesOpen(true)}
-          onStartGame={() => startMatch(playerCount)}
+      {c.isWaitingRoom && roomSession.roomId ? (
+        <WaitingRoom
+          roomId={roomSession.roomId}
+          playerId={roomSession.playerId}
+          view={roomSession.view}
+          minPlayers={roomSession.minPlayers}
+          error={roomSession.error}
+          themeId={c.themeId}
+          muted={c.muted}
+          hapticsOn={c.hapticsOn}
+          onSend={roomSession.send}
+          onSelectAvatar={c.changePlayerAvatar}
+          onToggleTheme={c.toggleTheme}
+          onToggleMute={c.toggleMute}
+          onToggleHaptics={c.toggleHaptics}
+          onOpenRules={() => c.setRulesOpen(true)}
+          onClearError={roomSession.clearError}
+          onLeaveRoom={c.leaveOnlineRoom}
         />
-      ) : (
+      ) : tableModel ? (
         <>
           <TopBar
-            playerCount={playerCount}
-            muted={muted}
-            onToggleMute={() => handleToggleMute(!muted)}
-            onOpenGallery={() => setGalleryOpen(true)}
-            onOpenRules={() => setRulesOpen(true)}
-            onOpenSettings={() => setSettingsOpen(true)}
+            playerCount={tableModel.seats.length}
+            roomId={tableModel.roomId}
+            turnSecondsLeft={tableModel.turnSecondsLeft}
+            muted={c.muted}
+            onToggleMute={() => c.toggleMute(!c.muted)}
+            onOpenGallery={() => c.setGalleryOpen(true)}
+            onOpenRules={() => c.setRulesOpen(true)}
+            onOpenSettings={() => c.setSettingsOpen(true)}
           />
 
           <PlayTable
-            opponents={opponents}
-            activePlayerId={currentPlayer?.id ?? ""}
-            skippedPlayerId={gameState.skippedPlayerId}
-            hitDeltas={hitDeltas}
-            activeSuit={gameState.activeSuit}
-            direction={gameState.direction}
-            drawPileCount={gameState.drawPile.length}
-            topDiscard={topDiscard}
-            canHumanDraw={canHumanDraw}
-            needsHumanDraw={needsHumanDraw}
-            bannerText={bannerText}
-            dimTable={dimTable}
-            onDrawCard={handleDrawHumanCard}
-            registerSeatRef={registerSeatRef}
-            drawPileRef={setDrawPileRef}
-            discardRef={setDiscardRef}
-            tableCenterRef={setTableCenterRef}
+            opponents={tableModel.opponents}
+            activePlayerId={tableModel.activePlayerId}
+            skippedPlayerId={tableModel.skippedPlayerId}
+            hitDeltas={feedback.hitDeltas}
+            activeSuit={tableModel.activeSuit}
+            direction={tableModel.direction}
+            drawPileCount={tableModel.drawPileCount}
+            topDiscard={tableModel.topDiscard}
+            canHumanDraw={c.canHumanDraw}
+            needsHumanDraw={c.needsHumanDraw}
+            bannerText={feedback.bannerText}
+            dimTable={feedback.dimTable}
+            onDrawCard={c.drawTopCard}
+            registerSeatRef={feedback.registerSeatRef}
+            drawPileRef={feedback.setDrawPileRef}
+            discardRef={feedback.setDiscardRef}
+            tableCenterRef={feedback.setTableCenterRef}
           />
 
           <PlayerHand
-            humanPlayer={humanPlayer}
-            cards={humanPlayer?.hand ?? []}
-            playableIds={playableIds}
-            selectedCardId={selectedCardId}
-            highlightCardId={gameState.pendingDrawnCardId}
-            isHumanTurn={isHumanTurn}
-            showDoKiepButton={showDoKiepButton}
-            needsDraw={needsHumanDraw}
-            canPassTurn={canHumanPass}
-            catchableOpponent={catchableOpponent}
-            humanCalledDoKiep={Boolean(humanPlayer?.calledDoKiep)}
-            humanDelta={hitDeltas.human}
-            registerSeatRef={registerSeatRef}
-            onSelectCard={handleSelectCard}
-            onPlayCard={handlePlayHumanCard}
-            onDrawCard={handleDrawHumanCard}
-            onCallDoKiep={handleCallDoKiep}
-            onPassTurn={handlePassHumanTurn}
-            onCatchDoKiep={handleCatchDoKiep}
+            humanPlayer={tableModel.localSeat}
+            cards={tableModel.myHand}
+            playableIds={tableModel.playableIds}
+            selectedCardId={c.selectedCardId}
+            highlightCardId={tableModel.pendingDrawnCardId}
+            isHumanTurn={c.isHumanTurn}
+            showDoKiepButton={tableModel.showDoKiepButton}
+            needsDraw={c.needsHumanDraw}
+            canPassTurn={c.canHumanPass}
+            catchableOpponent={c.catchableOpponent}
+            humanCalledDoKiep={Boolean(tableModel.localSeat?.calledDoKiep)}
+            humanDelta={feedback.hitDeltas[tableModel.localPlayerId]}
+            registerSeatRef={feedback.registerSeatRef}
+            onSelectCard={c.selectCard}
+            onPlayCard={c.playSelectedCard}
+            onDrawCard={c.drawTopCard}
+            onCallDoKiep={c.callDoKiepNow}
+            onPassTurn={c.passCurrentTurn}
+            onCatchDoKiep={c.catchDoKiep}
           />
 
           <WildSuitPicker
-            open={gameState.phase === "awaiting_suit" && gameState.pendingWild?.playerId === "human"}
-            isWild4={gameState.pendingWild?.card.rank === "wild4"}
-            onPickSuit={handlePickWildSuit}
+            open={
+              tableModel.phase === "awaiting_suit" &&
+              tableModel.pendingWild?.playerId === tableModel.localPlayerId
+            }
+            isWild4={tableModel.pendingWild?.card.rank === "wild4"}
+            onPickSuit={c.pickWildSuit}
           />
 
           <VictoryModal
-            open={gameState.phase === "finished"}
-            winner={winner}
-            players={gameState.players}
-            turnNumber={gameState.turnNumber}
-            onNewGame={() => startMatch(playerCount)}
-            onReturnToLobby={handleReturnToLobby}
+            open={tableModel.phase === "finished"}
+            winner={tableModel.winner}
+            players={tableModel.seats}
+            localPlayerId={tableModel.localPlayerId}
+            turnNumber={tableModel.turnNumber}
+            isOnline={tableModel.isOnline}
+            isHost={tableModel.isHost}
+            onNewGame={c.startRematchOrNewOffline}
+            onReturnToLobby={c.returnToLobbyOrWaiting}
+            onLeaveRoom={c.leaveOnlineRoom}
           />
 
           <SettingsModal
-            open={settingsOpen}
-            playerCount={playerCount}
-            themeId={themeId}
-            muted={muted}
-            hapticsOn={hapticsOn}
-            onClose={() => setSettingsOpen(false)}
-            onToggleTheme={handleToggleTheme}
-            onToggleMute={handleToggleMute}
-            onToggleHaptics={handleToggleHaptics}
-            onRestart={() => startMatch(playerCount)}
-            onReturnToLobby={handleReturnToLobby}
+            open={c.settingsOpen}
+            playerCount={tableModel.seats.length}
+            roomId={tableModel.roomId}
+            isOnline={tableModel.isOnline}
+            isHost={tableModel.isHost}
+            themeId={c.themeId}
+            muted={c.muted}
+            hapticsOn={c.hapticsOn}
+            onClose={() => c.setSettingsOpen(false)}
+            onToggleTheme={c.toggleTheme}
+            onToggleMute={c.toggleMute}
+            onToggleHaptics={c.toggleHaptics}
+            onRestart={c.startRematchOrNewOffline}
+            onReturnToLobby={c.returnToLobbyOrWaiting}
+            onLeaveRoom={c.leaveOnlineRoom}
           />
         </>
+      ) : (
+        <LobbyScreen
+          playerCount={c.offlinePlayerCount}
+          playerName={c.playerName}
+          playerAvatarId={c.playerAvatarId}
+          themeId={c.themeId}
+          muted={c.muted}
+          hapticsOn={c.hapticsOn}
+          serverAvailable={roomSession.serverAvailable}
+          minOnlinePlayers={roomSession.minPlayers}
+          initialRoomCode={roomSession.initialRoomFromUrl}
+          isConnecting={roomSession.isConnecting}
+          roomError={roomSession.error}
+          onClearRoomError={roomSession.clearError}
+          onChangePlayerCount={c.setOfflinePlayerCount}
+          onChangePlayerName={c.changePlayerName}
+          onChangePlayerAvatar={c.changePlayerAvatar}
+          onOpenAvatarPicker={() => c.setAvatarPickerOpen(true)}
+          onToggleTheme={c.toggleTheme}
+          onToggleMute={c.toggleMute}
+          onToggleHaptics={c.toggleHaptics}
+          onOpenGallery={() => c.setGalleryOpen(true)}
+          onOpenRules={() => c.setRulesOpen(true)}
+          onCreateRoom={c.createOnlineRoom}
+          onJoinRoom={c.joinOnlineRoom}
+          onStartOffline={c.startOffline}
+        />
       )}
 
       <AvatarPickerModal
-        open={avatarPickerOpen}
-        selectedAvatarId={playerAvatarId}
-        onSelectAvatar={handleChangePlayerAvatar}
-        onClose={() => setAvatarPickerOpen(false)}
+        open={c.avatarPickerOpen}
+        selectedAvatarId={c.playerAvatarId}
+        onSelectAvatar={c.changePlayerAvatar}
+        onClose={() => c.setAvatarPickerOpen(false)}
       />
 
-      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <RulesModal open={c.rulesOpen} onClose={() => c.setRulesOpen(false)} />
 
-      <CardGalleryModal open={galleryOpen} onClose={() => setGalleryOpen(false)} />
+      <CardGalleryModal open={c.galleryOpen} onClose={() => c.setGalleryOpen(false)} />
     </main>
   );
 }

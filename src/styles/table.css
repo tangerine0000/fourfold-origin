@@ -81,6 +81,10 @@
     opacity: 0.54;
   }
 
+  .tl-seat-stack[data-offline="true"] {
+    opacity: 0.62;
+  }
+
   .tl-seat-card,
   .tl-human-seat-chip {
     position: relative;

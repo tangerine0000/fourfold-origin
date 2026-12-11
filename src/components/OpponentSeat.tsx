@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, Badge } from "tabletop-ui/react";
-import type { PlayerState } from "../engine";
 import type { DeltaPulse } from "./gameFeedback";
+import type { TableSeat } from "./tableAdapter";
 
 export type OuterSeatSlot =
   | "top-left"
@@ -26,8 +26,7 @@ export function getOpponentSlots(opponentCount: number): readonly OuterSeatSlot[
 }
 
 export interface OpponentSeatProps {
-  readonly player: PlayerState;
-  readonly seatIndex: number;
+  readonly player: TableSeat;
   readonly slot: OuterSeatSlot;
   readonly isActive: boolean;
   readonly isSkipped: boolean;
@@ -37,16 +36,16 @@ export interface OpponentSeatProps {
 
 export function OpponentSeat({
   player,
-  seatIndex,
   slot,
   isActive,
   isSkipped,
   delta,
   registerSeatRef,
 }: OpponentSeatProps) {
-  const cardCount = player.hand.length;
+  const cardCount = player.handCount;
   const visibleCount = Math.min(10, cardCount);
   const overflowCount = Math.max(0, cardCount - visibleCount);
+  const isOffline = !player.isBot && !player.isConnected;
 
   return (
     <div className="tl-seat-anchor" data-slot={slot}>
@@ -55,6 +54,7 @@ export function OpponentSeat({
         data-slot={slot}
         data-active={isActive ? "true" : "false"}
         data-skipped={isSkipped ? "true" : "false"}
+        data-offline={isOffline ? "true" : "false"}
         data-card-count={cardCount}
         animate={delta ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
         transition={{ duration: 0.36 }}
@@ -88,9 +88,9 @@ export function OpponentSeat({
             <div className="tl-avatar-wrap">
               <Avatar
                 avatarId={player.avatarId}
-                seatIndex={seatIndex}
+                seatIndex={player.seatIndex}
                 size="md"
-                out={isSkipped}
+                out={isSkipped || isOffline}
                 label={player.name}
               />
               {isSkipped ? (
@@ -112,7 +112,9 @@ export function OpponentSeat({
           ) : null}
         </div>
 
-        {cardCount === 1 && player.calledDoKiep ? (
+        {isOffline ? (
+          <Badge variant="neutral">Mất kết nối</Badge>
+        ) : cardCount === 1 && player.calledDoKiep ? (
           <Badge variant="good">Độ Kiếp!</Badge>
         ) : null}
       </motion.div>
