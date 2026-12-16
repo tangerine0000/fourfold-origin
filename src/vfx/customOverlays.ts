@@ -98,6 +98,7 @@ export function renderCustomOverlays(
 
   for (let i = formations.length - 1; i >= 0; i -= 1) {
     const f = formations[i];
+    if (!f) continue;
     f.age += dt;
     if (f.age >= f.life) {
       formations.splice(i, 1);
@@ -127,6 +128,7 @@ export function renderCustomOverlays(
 
   for (let i = seals.length - 1; i >= 0; i -= 1) {
     const s = seals[i];
+    if (!s) continue;
     s.age += dt;
     if (s.age >= s.life) {
       seals.splice(i, 1);
@@ -173,6 +175,7 @@ export function renderCustomOverlays(
 
   for (let i = compasses.length - 1; i >= 0; i -= 1) {
     const cp = compasses[i];
+    if (!cp) continue;
     cp.age += dt;
     if (cp.age >= cp.life) {
       compasses.splice(i, 1);
@@ -210,6 +213,7 @@ export function renderCustomOverlays(
 
   for (let i = talismans.length - 1; i >= 0; i -= 1) {
     const tl = talismans[i];
+    if (!tl) continue;
     tl.age += dt;
     if (tl.age >= tl.life) {
       talismans.splice(i, 1);
@@ -248,6 +252,7 @@ export function renderCustomOverlays(
 
   for (let i = spirits.length - 1; i >= 0; i -= 1) {
     const sp = spirits[i];
+    if (!sp) continue;
     sp.age += dt;
     if (sp.age >= sp.life) {
       spirits.splice(i, 1);
