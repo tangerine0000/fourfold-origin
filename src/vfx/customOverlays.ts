@@ -117,7 +117,7 @@ export function renderCustomOverlays(
     for (let k = 0; k < 4; k += 1) {
       const a0 = rot + (k * Math.PI) / 2;
       const a1 = a0 + Math.PI * 0.36;
-      ctx.strokeStyle = f.colors[k % f.colors.length] ?? "#f2c14e";
+      ctx.strokeStyle = f.colors[k % f.colors.length] ?? "currentColor";
       ctx.lineWidth = 4.5 * (1 - t * 0.35);
       ctx.beginPath();
       ctx.arc(f.x, f.y, radius, a0, a1);
