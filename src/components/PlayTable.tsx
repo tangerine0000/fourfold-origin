@@ -163,12 +163,6 @@ export function PlayTable({
               disabled={!canHumanDraw}
               onClick={onDrawCard}
             >
-              {needsHumanDraw ? (
-                <>
-                  <span className="tl-draw-vfx-ring" aria-hidden="true" />
-                  <span className="tl-draw-vfx-ring tl-draw-vfx-ring--delay" aria-hidden="true" />
-                </>
-              ) : null}
               <Card faceDown size="md" />
               <span className="tl-draw-count-chip num" aria-hidden="true">
                 {drawPileCount}

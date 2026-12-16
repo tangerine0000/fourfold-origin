@@ -106,11 +106,6 @@ export function dispatchGameEvents(nextState: FeedbackSnapshot, ctx: FeedbackCon
         const stackEvt = nextState.lastEvents.find((item) => item.type === "draw_stacked");
         if (stackEvt && stackEvt.type === "draw_stacked") {
           playSound("urgent");
-          showBanner(
-            stackEvt.total > 4 ? `LINH BẠO +${stackEvt.total}!` : "LINH BẠO +4",
-            2200,
-            true
-          );
           vfx?.trigger({
             kind: "wild4",
             suit: evt.suit,
@@ -131,7 +126,6 @@ export function dispatchGameEvents(nextState: FeedbackSnapshot, ctx: FeedbackCon
           const targetId = draw4Evt && draw4Evt.type === "cards_drawn" ? draw4Evt.playerId : undefined;
           const drawnCount = draw4Evt && draw4Evt.type === "cards_drawn" ? draw4Evt.count : 0;
           playSound("urgent");
-          showBanner("LINH BẠO +4", 2200, true);
           vfx?.trigger({
             kind: "wild4",
             suit: evt.suit,

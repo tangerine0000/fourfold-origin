@@ -2,11 +2,21 @@ import {
   createEmptyVfx2DState,
   createSpawnBurst,
   renderVfx2DFrame,
-  type Vfx2DSpawnContext,
   type Vfx2DState,
 } from "tabletop-ui/vfx2d";
 import type { Suit } from "../engine/types";
-import type { IVFXEffect, VFXEffectKind, VFXPalette, VFXTriggerPayload } from "./types";
+import {
+  createEmptyCustomOverlayState,
+  renderCustomOverlays,
+  type CustomOverlayState,
+} from "./customOverlays";
+import type {
+  IVFXEffect,
+  VFXEffectKind,
+  VFXPalette,
+  VFXSpawnContext,
+  VFXTriggerPayload,
+} from "./types";
 
 function readCssToken(name: string): string {
   if (typeof window === "undefined" || typeof document === "undefined") {
@@ -28,6 +38,7 @@ export const DEFAULT_VFX_TIME_SCALE = 0.5;
 export class VFXManager {
   private readonly effects = new Map<VFXEffectKind, IVFXEffect>();
   private readonly state: Vfx2DState = createEmptyVfx2DState();
+  private readonly custom: CustomOverlayState = createEmptyCustomOverlayState();
   private readonly timers = new Set<number>();
   private readonly timeScale: number;
   private canvas: HTMLCanvasElement | null = null;
@@ -97,11 +108,12 @@ export class VFXManager {
     const h = Math.max(1, this.canvas.clientHeight);
     const scale = Math.min(1.25, Math.max(0.75, Math.min(w, h) / 420));
 
-    const spawnCtx: Vfx2DSpawnContext = {
+    const spawnCtx: VFXSpawnContext = {
       w,
       h,
       scale,
       state: this.state,
+      custom: this.custom,
       toPx: ([px, py]) => [px * w, py * h],
       spawnBurst: createSpawnBurst(this.state, scale),
       schedule: (delayMs, fn) => {
@@ -135,15 +147,16 @@ export class VFXManager {
         return;
       }
 
-      const active = renderVfx2DFrame(
+      const activeBase = renderVfx2DFrame(
         this.ctx,
         this.state,
         scaledDt,
         this.canvas.clientWidth,
         this.canvas.clientHeight
       );
+      const activeCustom = renderCustomOverlays(this.ctx, this.custom, scaledDt);
 
-      if (active) {
+      if (activeBase || activeCustom) {
         this.rafId = window.requestAnimationFrame(step);
       } else {
         this.rafId = null;
@@ -169,6 +182,11 @@ export class VFXManager {
     this.state.bolts.length = 0;
     this.state.beams.length = 0;
     this.state.pillars.length = 0;
+    this.custom.seals.length = 0;
+    this.custom.spirits.length = 0;
+    this.custom.formations.length = 0;
+    this.custom.compasses.length = 0;
+    this.custom.talismans.length = 0;
     if (this.canvas && this.ctx) {
       this.ctx.clearRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     }
